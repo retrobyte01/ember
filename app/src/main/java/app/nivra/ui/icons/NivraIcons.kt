@@ -46,7 +46,10 @@ enum class NivraIconKind {
     CHEVRON_LEFT,
     CHEVRON_RIGHT,
     SPARKLE,
-    QR
+    QR,
+    EYE,
+    EYE_OFF,
+    REPEAT
 }
 
 private val pixelMaps: Map<NivraIconKind, List<String>> = mapOf(
@@ -455,6 +458,48 @@ private val pixelMaps: Map<NivraIconKind, List<String>> = mapOf(
         "#...#...#..#",
         "#####..#.##.",
         "............"
+    ),
+    NivraIconKind.EYE to listOf(
+        "............",
+        "...######...",
+        ".##......##.",
+        "#...####...#",
+        "#..#.##.#..#",
+        "#..#.##.#..#",
+        "#...####...#",
+        ".##......##.",
+        "...######...",
+        "............",
+        "............",
+        "............"
+    ),
+    NivraIconKind.EYE_OFF to listOf(
+        ".#..........",
+        "..##.####...",
+        ".#.#.....##.",
+        "#...##....#.",
+        "#..#..##..#.",
+        "#..#....#.#.",
+        ".##.....##..",
+        "...####..##.",
+        "..........#.",
+        "............",
+        "............",
+        "............"
+    ),
+    NivraIconKind.REPEAT to listOf(
+        ".......#....",
+        "..#######...",
+        ".#......#...",
+        "#........#..",
+        "#...........",
+        "............",
+        "..........#.",
+        "..#.......#.",
+        "...#......#.",
+        "...#######..",
+        "....#.......",
+        "............"
     )
 )
 
@@ -681,6 +726,31 @@ fun NivraIcon(
                     drawRect(tint, Offset(w * 0.74f, h * 0.74f), Size(w * 0.12f, h * 0.12f))
                     drawRect(tint, Offset(w * 0.74f, h * 0.58f), Size(w * 0.12f, h * 0.08f))
                     drawRect(tint, Offset(w * 0.58f, h * 0.74f), Size(w * 0.08f, h * 0.12f))
+                }
+                NivraIconKind.EYE -> {
+                    val p = Path().apply {
+                        moveTo(w * 0.12f, h * 0.5f)
+                        cubicTo(w * 0.3f, h * 0.22f, w * 0.7f, h * 0.22f, w * 0.88f, h * 0.5f)
+                        cubicTo(w * 0.7f, h * 0.78f, w * 0.3f, h * 0.78f, w * 0.12f, h * 0.5f)
+                    }
+                    drawPath(p, tint, style = stroke)
+                    drawCircle(tint, w * 0.13f, Offset(w * 0.5f, h * 0.5f), style = stroke)
+                }
+                NivraIconKind.EYE_OFF -> {
+                    val p = Path().apply {
+                        moveTo(w * 0.12f, h * 0.5f)
+                        cubicTo(w * 0.3f, h * 0.24f, w * 0.7f, h * 0.24f, w * 0.88f, h * 0.5f)
+                    }
+                    drawPath(p, tint, style = stroke)
+                    drawLine(tint, Offset(w * 0.18f, h * 0.2f), Offset(w * 0.82f, h * 0.82f), stroke.width, StrokeCap.Round)
+                }
+                NivraIconKind.REPEAT -> {
+                    drawLine(tint, Offset(w * 0.22f, h * 0.32f), Offset(w * 0.78f, h * 0.32f), stroke.width, StrokeCap.Round)
+                    drawLine(tint, Offset(w * 0.64f, h * 0.18f), Offset(w * 0.78f, h * 0.32f), stroke.width, StrokeCap.Round)
+                    drawLine(tint, Offset(w * 0.64f, h * 0.46f), Offset(w * 0.78f, h * 0.32f), stroke.width, StrokeCap.Round)
+                    drawLine(tint, Offset(w * 0.78f, h * 0.68f), Offset(w * 0.22f, h * 0.68f), stroke.width, StrokeCap.Round)
+                    drawLine(tint, Offset(w * 0.36f, h * 0.54f), Offset(w * 0.22f, h * 0.68f), stroke.width, StrokeCap.Round)
+                    drawLine(tint, Offset(w * 0.36f, h * 0.82f), Offset(w * 0.22f, h * 0.68f), stroke.width, StrokeCap.Round)
                 }
             }
         }

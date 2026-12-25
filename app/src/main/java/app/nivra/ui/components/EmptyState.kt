@@ -21,8 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.nivra.ui.icons.ClaudeCrabMascot
 import app.nivra.ui.icons.NivraIcon
 import app.nivra.ui.icons.NivraIconKind
+import app.nivra.ui.theme.ExpressiveCookieShape
 import app.nivra.ui.theme.InterFont
 import app.nivra.ui.theme.Nivra
 
@@ -37,7 +39,7 @@ fun EmptyState(
 ) {
     val spec = Nivra.spec
     val colors = spec.colors
-    val iconBoxShape = RoundedCornerShape(16.dp)
+    val iconBoxShape = if (spec.isExpressive) ExpressiveCookieShape(lobes = 8) else RoundedCornerShape(16.dp)
 
     Column(
         modifier = modifier
@@ -58,7 +60,15 @@ fun EmptyState(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            NivraIcon(kind = icon, tint = colors.textPrimary, size = 28.dp)
+            if (spec.isClaudeCode) {
+                ClaudeCrabMascot(
+                    size = 34.dp,
+                    bodyColor = colors.primary,
+                    eyeColor = colors.background
+                )
+            } else {
+                NivraIcon(kind = icon, tint = colors.textPrimary, size = 28.dp)
+            }
         }
         Spacer(Modifier.height(20.dp))
         Text(

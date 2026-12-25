@@ -12,6 +12,12 @@ enum class AppTheme(
         subtitle = "AMOLED obsidian, acid lime & pixel utility",
         badge = "DEFAULT"
     ),
+    CLAUDE_CODE(
+        id = "claude_code",
+        title = "Claude Code",
+        subtitle = "Warm charcoal, terracotta orange & Clawd",
+        badge = "CLI"
+    ),
     MATERIAL_EXPRESSIVE(
         id = "material_expressive",
         title = "Material 3 Expressive",

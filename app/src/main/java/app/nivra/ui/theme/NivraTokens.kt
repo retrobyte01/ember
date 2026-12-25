@@ -76,7 +76,8 @@ data class NivraThemeSpec(
     val borderWidth: Dp,
     val usePixelIcons: Boolean,
     val usePixelBrandFont: Boolean,
-    val isExpressive: Boolean
+    val isExpressive: Boolean,
+    val isClaudeCode: Boolean = false
 )
 
 val NivraTerminalSpec = NivraThemeSpec(
@@ -119,6 +120,50 @@ val NivraTerminalSpec = NivraThemeSpec(
     usePixelIcons = true,
     usePixelBrandFont = true,
     isExpressive = false
+)
+
+// Anthropic Claude Code CLI aesthetic: warm charcoal, slate gray & terracotta orange (#D97757)
+val ClaudeCodeSpec = NivraThemeSpec(
+    theme = AppTheme.CLAUDE_CODE,
+    colors = NivraColors(
+        background = Color(0xFF141413),
+        chromeBackground = Color(0xFF1A1917),
+        surface = Color(0xFF1E1D1B),
+        surfaceElevated = Color(0xFF282623),
+        surfaceSubtle = Color(0xFF171614),
+        border = Color(0xFF33302B),
+        borderStrong = Color(0xFF47423B),
+        primary = Color(0xFFD97757),
+        onPrimary = Color(0xFF141413),
+        primaryContainer = Color(0xFF362119),
+        onPrimaryContainer = Color(0xFFF5A98D),
+        secondary = Color(0xFFE7A274),
+        onSecondary = Color(0xFF141413),
+        secondaryContainer = Color(0xFF2F251E),
+        onSecondaryContainer = Color(0xFFF2C3A3),
+        tertiary = Color(0xFF84B6E0),
+        tertiaryContainer = Color(0xFF1E2A36),
+        onTertiaryContainer = Color(0xFFAED3F2),
+        income = Color(0xFF6BCB84),
+        expense = Color(0xFFF06D6D),
+        owedToMe = Color(0xFF84B6E0),
+        iOwe = Color(0xFFE6AC56),
+        warning = Color(0xFFE6AC56),
+        textPrimary = Color(0xFFF4F1EA),
+        textSecondary = Color(0xFFA8A298),
+        textMuted = Color(0xFF767067)
+    ),
+    isLightAppearance = false,
+    cardRadius = 14.dp,
+    buttonRadius = 12.dp,
+    chipRadius = 9.dp,
+    fabRadius = 15.dp,
+    navPillRadius = 10.dp,
+    borderWidth = 1.dp,
+    usePixelIcons = true,
+    usePixelBrandFont = false,
+    isExpressive = false,
+    isClaudeCode = true
 )
 
 private val ExpressiveLightFallback = NivraColors(
@@ -240,5 +285,6 @@ fun themeSpecFor(
     darkTheme: Boolean = false
 ): NivraThemeSpec = when (theme) {
     AppTheme.NIVRA_TERMINAL -> NivraTerminalSpec
+    AppTheme.CLAUDE_CODE -> ClaudeCodeSpec
     AppTheme.MATERIAL_EXPRESSIVE -> buildMaterialExpressiveSpec(context, darkTheme)
 }

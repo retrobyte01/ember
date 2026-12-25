@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nivra.ui.theme.InterFont
@@ -48,7 +50,8 @@ fun NivraTextField(
     error: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
-    largeAmountStyle: Boolean = false
+    largeAmountStyle: Boolean = false,
+    isPassword: Boolean = false
 ) {
     val spec = Nivra.spec
     val colors = spec.colors
@@ -102,6 +105,7 @@ fun NivraTextField(
                     onValueChange = onValueChange,
                     singleLine = singleLine,
                     keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    visualTransformation = if (isPassword) PasswordVisualTransformation('•') else VisualTransformation.None,
                     cursorBrush = SolidColor(colors.primary),
                     textStyle = TextStyle(
                         fontFamily = InterFont,

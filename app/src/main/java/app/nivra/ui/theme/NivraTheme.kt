@@ -23,6 +23,7 @@ import app.nivra.domain.model.AppTheme
 
 val LocalNivraTheme = staticCompositionLocalOf { NivraTerminalSpec }
 val LocalNivraCurrency = staticCompositionLocalOf { AppCurrency.INR }
+val LocalNivraHideBalances = staticCompositionLocalOf { false }
 
 object Nivra {
     val spec: NivraThemeSpec
@@ -39,6 +40,11 @@ object Nivra {
         @Composable
         @ReadOnlyComposable
         get() = LocalNivraCurrency.current
+
+    val hideBalances: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalNivraHideBalances.current
 }
 
 private fun buildTypography(isExpressive: Boolean): Typography = Typography(
@@ -120,6 +126,7 @@ private fun buildTypography(isExpressive: Boolean): Typography = Typography(
 fun NivraTheme(
     theme: AppTheme,
     currency: AppCurrency = AppCurrency.INR,
+    hideBalances: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -205,7 +212,8 @@ fun NivraTheme(
 
     CompositionLocalProvider(
         LocalNivraTheme provides spec,
-        LocalNivraCurrency provides currency
+        LocalNivraCurrency provides currency,
+        LocalNivraHideBalances provides hideBalances
     ) {
         MaterialTheme(
             colorScheme = m3Scheme,

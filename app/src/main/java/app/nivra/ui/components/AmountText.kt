@@ -19,11 +19,6 @@ import app.nivra.ui.theme.InterFont
 import app.nivra.ui.theme.Nivra
 import kotlin.math.roundToLong
 
-/**
- * Smoothly counts from 0 (on first appearance) or previous value to [amountPaise]
- * using normalized progress interpolated in whole currency units so no erratic
- * random paise digits flicker during the animation.
- */
 @Composable
 fun AnimatedAmountText(
     amountPaise: Long,
@@ -36,14 +31,28 @@ fun AnimatedAmountText(
     showDecimalsWhenZero: Boolean = false
 ) {
     val currency = Nivra.currency
-    val startValue = remember { 0L }
-    val fromRef = remember { longArrayOf(startValue) }
+    val hidden = Nivra.hideBalances
+
+    if (hidden) {
+        Text(
+            text = "${currency.symbol} •••••",
+            modifier = modifier,
+            fontFamily = InterFont,
+            fontWeight = fontWeight,
+            fontSize = fontSize,
+            letterSpacing = 1.sp,
+            color = color.copy(alpha = 0.72f),
+            maxLines = 1
+        )
+        return
+    }
+
+    val fromRef = remember { longArrayOf(0L) }
     val targetRef = remember { longArrayOf(amountPaise) }
     val progress = remember { Animatable(0f) }
 
     LaunchedEffect(amountPaise) {
         if (amountPaise != targetRef[0] || progress.value == 0f) {
-            // Interpolate from the currently displayed value (0 on cold launch) to the new exact target
             val currentDisplayed = if (progress.value >= 1f) {
                 targetRef[0]
             } else {
@@ -101,11 +110,13 @@ fun AmountText(
     fontWeight: FontWeight = FontWeight.SemiBold,
     color: Color = Nivra.colors.textPrimary,
     includePlus: Boolean = false,
-    spacedSign: Boolean = false
+    spacedSign: Boolean = false,
+    allowHide: Boolean = true
 ) {
     val currency = Nivra.currency
+    val hidden = allowHide && Nivra.hideBalances
     Text(
-        text = MoneyFormatter.format(
+        text = if (hidden) "${currency.symbol} ••••" else MoneyFormatter.format(
             minorUnits = amountPaise,
             currency = currency,
             includePlus = includePlus,
@@ -115,7 +126,7 @@ fun AmountText(
         fontFamily = InterFont,
         fontWeight = fontWeight,
         fontSize = fontSize,
-        color = color,
+        color = if (hidden) color.copy(alpha = 0.72f) else color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         style = TextStyle(fontFeatureSettings = "tnum")
