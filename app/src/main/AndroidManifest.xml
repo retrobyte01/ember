@@ -5,25 +5,40 @@
     <uses-permission android:name="android.permission.CAMERA" />
 
     <application
-        android:name=".NivraApp"
+        android:name=".EmberApp"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
-        android:icon="@mipmap/ic_launcher_vault_prism"
+        android:icon="@mipmap/ic_launcher_ember_bot"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_vault_prism"
+        android:roundIcon="@mipmap/ic_launcher_ember_bot"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Nivra">
+        android:theme="@style/Theme.Ember">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.Nivra" />
+            android:theme="@style/Theme.Ember" />
 
-        <!-- 1. Default new icon: Vault Prism (Nivra) -->
+        <!-- 1. Default icon & name: Ember -->
+        <activity-alias
+            android:name=".alias.EmberBotAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_ember_bot"
+            android:roundIcon="@mipmap/ic_launcher_ember_bot"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 2. Vault Prism (Ember) -->
         <activity-alias
             android:name=".alias.VaultPrismAlias"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_vault_prism"
             android:roundIcon="@mipmap/ic_launcher_vault_prism"
@@ -35,7 +50,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- 2. Terminal Classic (Nivra) -->
+        <!-- 3. Terminal Classic (Ember) -->
         <activity-alias
             android:name=".alias.TerminalClassicAlias"
             android:enabled="false"
@@ -43,21 +58,6 @@
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <!-- 3. Ember Bot (Ember) -->
-        <activity-alias
-            android:name=".alias.EmberBotAlias"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_ember_bot"
-            android:roundIcon="@mipmap/ic_launcher_ember_bot"
-            android:label="@string/app_name_ember"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

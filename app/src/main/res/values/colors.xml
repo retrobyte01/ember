@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="nivra_bg">#070B0E</color>
-    <color name="nivra_lime">#C8FF00</color>
-    <color name="nivra_cyan">#24D4FF</color>
+    <color name="ember_bg">#141413</color>
+    <color name="ember_orange">#D97757</color>
+    <color name="ember_lime">#C8FF00</color>
+    <color name="ember_cyan">#24D4FF</color>
 </resources>

@@ -4,10 +4,9 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- New signature Vault Prism diamond + origami N fold -->
+    <!-- Geometric Vault Prism diamond + E fold -->
     <path android:fillColor="#163542" android:pathData="M54,22L84,54L54,86L24,54Z" />
-    <path android:fillColor="#C8FF00" android:pathData="M36,38h9v32h-9z" />
-    <path android:fillColor="#24D4FF" android:pathData="M63,38h9v32h-9z" />
-    <path android:fillColor="#C8FF00" android:pathData="M45,38l18,22v10l-18,-22z" />
+    <path android:fillColor="#C8FF00" android:pathData="M38,36h9v36h-9zM47,50h18v8h-18z" />
+    <path android:fillColor="#24D4FF" android:pathData="M47,36h23v8h-23zM47,64h23v8h-23z" />
     <path android:fillColor="#FFB020" android:pathData="M50,24h8v6h-8z" />
 </vector>
