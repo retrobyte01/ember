@@ -152,16 +152,68 @@ fun AddEditTransactionSheet(
             NivraTextField(
                 value = amountInput,
                 onValueChange = {
-                    amountInput = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }
+                    amountInput = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' || ch == '+' || ch == '-' }
                     amountError = null
                 },
-                label = "Amount",
-                placeholder = "350",
+                label = "Amount (supports + / − math)",
+                placeholder = "350 or 120+80",
                 prefix = currency.symbol,
                 error = amountError,
-                keyboardType = KeyboardType.Decimal,
+                keyboardType = KeyboardType.Text,
                 largeAmountStyle = true
             )
+
+            val exprPreview = if (MoneyFormatter.hasArithmeticOperator(amountInput)) {
+                MoneyFormatter.parseExpressionToMinorUnits(amountInput)
+            } else null
+            if (exprPreview != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "= ${MoneyFormatter.format(exprPreview, currency)}",
+                    fontFamily = JetBrainsMonoFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = colors.primary
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(50L, 100L, 500L).forEach { addUnits ->
+                    NivraChip(
+                        label = "+${currency.symbol}$addUnits",
+                        selected = false,
+                        onClick = {
+                            val current = MoneyFormatter.parseExpressionToMinorUnits(amountInput) ?: 0L
+                            amountInput = MoneyFormatter.toEditableAmount(current + addUnits * 100L)
+                            amountError = null
+                        }
+                    )
+                }
+                NivraChip(
+                    label = "+",
+                    selected = false,
+                    accentColor = colors.secondary,
+                    onClick = {
+                        if (amountInput.isNotBlank() && !amountInput.endsWith("+") && !amountInput.endsWith("-")) {
+                            amountInput += "+"
+                        }
+                    }
+                )
+                NivraChip(
+                    label = "−",
+                    selected = false,
+                    accentColor = colors.secondary,
+                    onClick = {
+                        if (amountInput.isNotBlank() && !amountInput.endsWith("+") && !amountInput.endsWith("-")) {
+                            amountInput += "-"
+                        }
+                    }
+                )
+            }
 
             Spacer(Modifier.height(18.dp))
             Text(

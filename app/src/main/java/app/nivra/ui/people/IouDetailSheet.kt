@@ -1,5 +1,6 @@
 package app.nivra.ui.people
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -69,10 +71,14 @@ fun IouDetailSheet(
         onSuccess: () -> Unit
     ) -> Unit,
     onShareQr: (QrShareMode) -> Unit = {},
+    onEditIou: () -> Unit = {},
+    onSuppressAutoLock: () -> Unit = {},
     onDeletePayment: (Long) -> Unit,
     onDeleteIou: () -> Unit
 ) {
+    val context = LocalContext.current
     val colors = Nivra.colors
+    val currency = Nivra.currency
     val spec = Nivra.spec
     val directionAccent = if (item.iou.direction == IouDirection.THEY_OWE_ME) colors.owedToMe else colors.iOwe
     val statusColor = iouStatusColor(item.status)
@@ -320,6 +326,46 @@ fun IouDetailSheet(
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                NivraSecondaryButton(
+                    text = "Edit IOU",
+                    icon = NivraIconKind.EDIT,
+                    tint = colors.primary,
+                    outlined = true,
+                    onClick = onEditIou,
+                    modifier = Modifier.weight(1f)
+                )
+                NivraSecondaryButton(
+                    text = "Share summary",
+                    icon = NivraIconKind.INFO,
+                    tint = colors.textPrimary,
+                    outlined = true,
+                    onClick = {
+                        val amtText = MoneyFormatter.format(item.remainingPaise, currency)
+                        val dirText = if (item.iou.direction == IouDirection.THEY_OWE_ME) {
+                            "${item.person.name} owes $amtText"
+                        } else {
+                            "Owe ${item.person.name} $amtText"
+                        }
+                        val dueText = item.iou.dueEpochDay?.let { "\nDue: ${DateUtils.formatShortDate(it)}" } ?: ""
+                        val summary = "$dirText\nReason: ${item.iou.reason}$dueText"
+                        onSuppressAutoLock()
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, summary)
+                        }
+                        runCatching {
+                            context.startActivity(Intent.createChooser(shareIntent, "Share IOU summary"))
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             Spacer(Modifier.height(22.dp))

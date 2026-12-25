@@ -13,10 +13,12 @@ import app.nivra.domain.model.Transaction
 import app.nivra.domain.model.TransactionType
 import app.nivra.domain.usecase.ValidateInputsUseCase
 import app.nivra.domain.usecase.ValidationResult
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -52,7 +54,8 @@ private data class FilterState(
 class TransactionsViewModel(
     private val repository: TransactionRepository,
     private val recurringRepository: RecurringRepository,
-    val validator: ValidateInputsUseCase
+    val validator: ValidateInputsUseCase,
+    clockTick: Flow<Long> = flowOf(0L)
 ) : ViewModel() {
 
     private val filters = MutableStateFlow(FilterState())
@@ -66,8 +69,9 @@ class TransactionsViewModel(
 
     val uiState: StateFlow<TransactionsUiState> = combine(
         repository.observeTransactions(),
-        filters
-    ) { all, f ->
+        filters,
+        clockTick
+    ) { all, f, _ ->
         val q = f.query.trim().lowercase()
         val filtered = all.filter { tx ->
             val matchesType = when (f.typeFilter) {
@@ -182,6 +186,52 @@ class TransactionsViewModel(
         }
     }
 
+    fun duplicateToday(tx: Transaction, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            repository.addTransaction(
+                tx.copy(
+                    id = 0L,
+                    timestampMillis = now,
+                    createdAtMillis = now
+                )
+            )
+            onDone()
+        }
+    }
+
+    fun addRecurringRule(
+        type: TransactionType,
+        amountInput: String,
+        category: CategoryId,
+        frequency: RecurringFrequency,
+        startEpochDay: Long,
+        note: String,
+        onError: (String) -> Unit,
+        onSuccess: () -> Unit
+    ) {
+        when (val res = validator.validatePositiveAmount(amountInput)) {
+            is ValidationResult.Invalid -> onError(res.message)
+            is ValidationResult.Valid -> {
+                viewModelScope.launch {
+                    recurringRepository.addRule(
+                        RecurringRule(
+                            type = type,
+                            amountPaise = res.value,
+                            category = category,
+                            note = note.trim(),
+                            frequency = frequency,
+                            nextDueEpochDay = startEpochDay,
+                            active = true
+                        )
+                    )
+                    recurringRepository.processDueRules()
+                    onSuccess()
+                }
+            }
+        }
+    }
+
     fun toggleRecurringRule(rule: RecurringRule) {
         viewModelScope.launch {
             recurringRepository.setActive(rule, !rule.active)
@@ -191,6 +241,12 @@ class TransactionsViewModel(
     fun deleteRecurringRule(id: Long) {
         viewModelScope.launch {
             recurringRepository.deleteRule(id)
+        }
+    }
+
+    fun runDueRecurringNow() {
+        viewModelScope.launch {
+            recurringRepository.processDueRules()
         }
     }
 
@@ -204,10 +260,11 @@ class TransactionsViewModel(
     class Factory(
         private val repository: TransactionRepository,
         private val recurringRepository: RecurringRepository,
-        private val validator: ValidateInputsUseCase
+        private val validator: ValidateInputsUseCase,
+        private val clockTick: Flow<Long>
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            TransactionsViewModel(repository, recurringRepository, validator) as T
+            TransactionsViewModel(repository, recurringRepository, validator, clockTick) as T
     }
 }

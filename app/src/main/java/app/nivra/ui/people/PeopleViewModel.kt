@@ -33,8 +33,16 @@ enum class PeopleFilter(val label: String) {
     PAID("Paid")
 }
 
+enum class PeopleSort(val label: String) {
+    DUE_SOONEST("Due soon"),
+    HIGHEST("Highest"),
+    RECENT("Recent")
+}
+
 data class PeopleUiState(
     val filter: PeopleFilter = PeopleFilter.ALL,
+    val sort: PeopleSort = PeopleSort.DUE_SOONEST,
+    val searchQuery: String = "",
     val totalOwedToMePaise: Long = 0L,
     val totalIOwePaise: Long = 0L,
     val theyOweList: List<IouWithDetails> = emptyList(),
@@ -46,6 +54,12 @@ data class PeopleUiState(
     val totalCount: Int = 0
 )
 
+private data class PeopleFilters(
+    val filter: PeopleFilter = PeopleFilter.ALL,
+    val sort: PeopleSort = PeopleSort.DUE_SOONEST,
+    val query: String = ""
+)
+
 class PeopleViewModel(
     private val repository: IouRepository,
     private val transactionRepository: TransactionRepository,
@@ -53,26 +67,52 @@ class PeopleViewModel(
     private val validator: ValidateInputsUseCase
 ) : ViewModel() {
 
-    private val filter = MutableStateFlow(PeopleFilter.ALL)
+    private val filters = MutableStateFlow(PeopleFilters())
 
     val uiState: StateFlow<PeopleUiState> = combine(
         repository.observeIous(),
         repository.observePeople(),
         prefsRepository.preferences,
-        filter
-    ) { all, people, prefs, activeFilter ->
-        val activeTheyOwe = all
+        filters
+    ) { all, people, prefs, f ->
+        val q = f.query.trim().lowercase()
+        val matching = if (q.isEmpty()) all else {
+            all.filter {
+                it.person.name.lowercase().contains(q) ||
+                    it.iou.reason.lowercase().contains(q) ||
+                    it.iou.note.lowercase().contains(q)
+            }
+        }
+
+        val comparator = when (f.sort) {
+            PeopleSort.DUE_SOONEST -> compareBy<IouWithDetails> { it.status != IouStatus.OVERDUE }
+                .thenBy { it.iou.dueEpochDay ?: Long.MAX_VALUE }
+                .thenByDescending { it.iou.createdAtMillis }
+            PeopleSort.HIGHEST -> compareByDescending<IouWithDetails> { it.remainingPaise }
+                .thenByDescending { it.iou.originalAmountPaise }
+            PeopleSort.RECENT -> compareByDescending<IouWithDetails> { it.iou.createdAtMillis }
+                .thenByDescending { it.iou.id }
+        }
+
+        val activeTheyOwe = matching
             .filter { it.iou.direction == IouDirection.THEY_OWE_ME && it.status != IouStatus.PAID }
-            .sortedWith(compareBy<IouWithDetails> { it.status != IouStatus.OVERDUE }.thenBy { it.iou.dueEpochDay ?: Long.MAX_VALUE })
-        val activeIOwe = all
+            .sortedWith(comparator)
+        val activeIOwe = matching
             .filter { it.iou.direction == IouDirection.I_OWE_THEM && it.status != IouStatus.PAID }
-            .sortedWith(compareBy<IouWithDetails> { it.status != IouStatus.OVERDUE }.thenBy { it.iou.dueEpochDay ?: Long.MAX_VALUE })
-        val paid = all.filter { it.status == IouStatus.PAID }
+            .sortedWith(comparator)
+        val paid = matching
+            .filter { it.status == IouStatus.PAID }
+            .sortedByDescending { it.iou.createdAtMillis }
+
+        val allActiveTheyOwe = all.filter { it.iou.direction == IouDirection.THEY_OWE_ME && it.status != IouStatus.PAID }
+        val allActiveIOwe = all.filter { it.iou.direction == IouDirection.I_OWE_THEM && it.status != IouStatus.PAID }
 
         PeopleUiState(
-            filter = activeFilter,
-            totalOwedToMePaise = activeTheyOwe.sumOf { it.remainingPaise },
-            totalIOwePaise = activeIOwe.sumOf { it.remainingPaise },
+            filter = f.filter,
+            sort = f.sort,
+            searchQuery = f.query,
+            totalOwedToMePaise = allActiveTheyOwe.sumOf { it.remainingPaise },
+            totalIOwePaise = allActiveIOwe.sumOf { it.remainingPaise },
             theyOweList = activeTheyOwe,
             iOweList = activeIOwe,
             paidList = paid,
@@ -88,7 +128,19 @@ class PeopleViewModel(
     )
 
     fun setFilter(value: PeopleFilter) {
-        filter.update { value }
+        filters.update { it.copy(filter = value) }
+    }
+
+    fun setSearchQuery(query: String) {
+        filters.update { it.copy(query = query) }
+    }
+
+    fun cycleSort() {
+        filters.update {
+            val entries = PeopleSort.entries
+            val next = entries[(entries.indexOf(it.sort) + 1) % entries.size]
+            it.copy(sort = next)
+        }
     }
 
     fun createIou(
@@ -122,6 +174,48 @@ class PeopleViewModel(
                 note = note
             )
             onSuccess()
+        }
+    }
+
+    fun updateIou(
+        iou: IouWithDetails,
+        personName: String,
+        direction: IouDirection,
+        amountInput: String,
+        reason: String,
+        createdEpochDay: Long,
+        dueEpochDay: Long?,
+        note: String,
+        onError: (String) -> Unit,
+        onSuccess: () -> Unit
+    ) {
+        val nameRes = validator.validatePersonName(personName)
+        if (nameRes is ValidationResult.Invalid) { onError(nameRes.message); return }
+        val amountRes = validator.validatePositiveAmount(amountInput)
+        if (amountRes is ValidationResult.Invalid) { onError(amountRes.message); return }
+        val newAmount = (amountRes as ValidationResult.Valid).value
+        if (newAmount < iou.paidPaise) {
+            onError("Amount cannot be below already paid balance")
+            return
+        }
+        val reasonRes = validator.validateReason(reason)
+        if (reasonRes is ValidationResult.Invalid) { onError(reasonRes.message); return }
+        val dueRes = validator.validateDueDate(createdEpochDay, dueEpochDay)
+        if (dueRes is ValidationResult.Invalid) { onError(dueRes.message); return }
+
+        viewModelScope.launch {
+            val res = repository.updateIou(
+                iouId = iou.iou.id,
+                personName = (nameRes as ValidationResult.Valid).value,
+                direction = direction,
+                amountPaise = newAmount,
+                reason = (reasonRes as ValidationResult.Valid).value,
+                createdEpochDay = createdEpochDay,
+                dueEpochDay = (dueRes as ValidationResult.Valid).value,
+                note = note
+            )
+            if (res.isSuccess) onSuccess()
+            else onError(res.exceptionOrNull()?.message ?: "Could not update IOU")
         }
     }
 

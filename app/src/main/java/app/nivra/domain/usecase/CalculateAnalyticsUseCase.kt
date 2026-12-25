@@ -3,11 +3,14 @@ package app.nivra.domain.usecase
 import app.nivra.core.date.DateUtils
 import app.nivra.domain.model.CategoryId
 import app.nivra.domain.model.CategorySpend
+import app.nivra.domain.model.MonthTrendPoint
 import app.nivra.domain.model.MonthlyAnalytics
 import app.nivra.domain.model.Transaction
 import app.nivra.domain.model.TransactionType
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
 
 class CalculateAnalyticsUseCase {
     operator fun invoke(
@@ -74,5 +77,35 @@ class CalculateAnalyticsUseCase {
             incomeByCategory = incomeBreakdown,
             transactionCount = inMonth.size
         )
+    }
+
+    fun buildTrend(
+        transactions: List<Transaction>,
+        endMonth: YearMonth,
+        months: Int = 6,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): List<MonthTrendPoint> {
+        val result = ArrayList<MonthTrendPoint>(months)
+        for (offset in (months - 1) downTo 0) {
+            val m = endMonth.minusMonths(offset.toLong())
+            val (start, endEx) = DateUtils.monthRangeMillis(m, zone)
+            var inc = 0L
+            var exp = 0L
+            for (tx in transactions) {
+                if (tx.timestampMillis in start until endEx) {
+                    if (tx.type == TransactionType.INCOME) inc += tx.amountPaise
+                    else exp += tx.amountPaise
+                }
+            }
+            result.add(
+                MonthTrendPoint(
+                    month = m,
+                    shortLabel = m.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).uppercase(Locale.ENGLISH),
+                    incomePaise = inc,
+                    expensePaise = exp
+                )
+            )
+        }
+        return result
     }
 }

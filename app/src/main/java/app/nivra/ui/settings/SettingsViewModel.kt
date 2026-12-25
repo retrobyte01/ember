@@ -11,6 +11,7 @@ import app.nivra.data.backup.BackupManager
 import app.nivra.data.backup.BackupPayload
 import app.nivra.data.prefs.UserPreferences
 import app.nivra.data.prefs.UserPreferencesRepository
+import app.nivra.data.repository.BudgetRepository
 import app.nivra.data.repository.IouRepository
 import app.nivra.data.repository.RecurringRepository
 import app.nivra.data.repository.TransactionRepository
@@ -19,6 +20,7 @@ import app.nivra.domain.model.AppLauncherIcon
 import app.nivra.domain.model.AppTheme
 import app.nivra.domain.usecase.ValidateInputsUseCase
 import app.nivra.domain.usecase.ValidationResult
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +40,7 @@ class SettingsViewModel(
     private val transactionRepository: TransactionRepository,
     private val iouRepository: IouRepository,
     private val recurringRepository: RecurringRepository,
+    private val budgetRepository: BudgetRepository,
     private val backupManager: BackupManager,
     private val validator: ValidateInputsUseCase
 ) : ViewModel() {
@@ -173,6 +176,20 @@ class SettingsViewModel(
         }
     }
 
+    fun exportPdfStatement(uri: Uri, month: YearMonth) {
+        viewModelScope.launch {
+            val res = backupManager.exportPdfStatementToUri(uri, month)
+            _statusMessage.value = if (res.isSuccess) {
+                SettingsMessage("PDF statement saved (${res.getOrThrow()} monthly transactions).")
+            } else {
+                SettingsMessage(
+                    res.exceptionOrNull()?.message ?: "PDF export failed",
+                    isError = true
+                )
+            }
+        }
+    }
+
     fun previewImport(uri: Uri) {
         viewModelScope.launch {
             val res = backupManager.readFromUri(uri)
@@ -243,6 +260,7 @@ class SettingsViewModel(
 
     fun resetAllData() {
         viewModelScope.launch {
+            budgetRepository.deleteAll()
             recurringRepository.deleteAll()
             transactionRepository.deleteAll()
             iouRepository.deleteAll()
@@ -255,6 +273,7 @@ class SettingsViewModel(
         private val transactionRepository: TransactionRepository,
         private val iouRepository: IouRepository,
         private val recurringRepository: RecurringRepository,
+        private val budgetRepository: BudgetRepository,
         private val backupManager: BackupManager,
         private val validator: ValidateInputsUseCase
     ) : ViewModelProvider.Factory {
@@ -265,6 +284,7 @@ class SettingsViewModel(
                 transactionRepository,
                 iouRepository,
                 recurringRepository,
+                budgetRepository,
                 backupManager,
                 validator
             ) as T

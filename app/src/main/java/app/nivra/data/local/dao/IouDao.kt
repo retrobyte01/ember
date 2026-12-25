@@ -65,6 +65,10 @@ interface IouDao {
     @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM iou_payments WHERE iouId = :iouId")
     suspend fun sumPaymentsForIou(iouId: Long): Long
 
+    @Transaction
+    @Query("SELECT * FROM ious ORDER BY createdAtMillis DESC, id DESC")
+    suspend fun getAllIousWithRelationsSnapshot(): List<IouWithRelations>
+
     @Query("SELECT * FROM ious ORDER BY id ASC")
     suspend fun getAllIousSnapshot(): List<IouEntity>
 

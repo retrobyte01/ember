@@ -13,14 +13,14 @@ class ValidateInputsUseCase {
     fun validateOpeningBalance(input: String): ValidationResult<Long> {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return ValidationResult.Valid(0L)
-        val paise = MoneyFormatter.parseToMinorUnits(trimmed)
+        val paise = MoneyFormatter.parseExpressionToMinorUnits(trimmed)
             ?: return ValidationResult.Invalid("Enter a valid amount (up to 2 decimals)")
         return ValidationResult.Valid(paise)
     }
 
     fun validatePositiveAmount(input: String): ValidationResult<Long> {
         if (input.isBlank()) return ValidationResult.Invalid("Amount is required")
-        val paise = MoneyFormatter.parseToMinorUnits(input)
+        val paise = MoneyFormatter.parseExpressionToMinorUnits(input)
             ?: return ValidationResult.Invalid("Enter a valid amount (up to 2 decimals)")
         if (paise <= 0L) return ValidationResult.Invalid("Amount must be greater than 0")
         return ValidationResult.Valid(paise)

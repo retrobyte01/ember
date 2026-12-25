@@ -41,6 +41,48 @@ object MoneyFormatter {
         return "$sign${currency.symbol}$grouped$decimalPart"
     }
 
+    fun parseExpressionToMinorUnits(input: String): Long? {
+        val trimmed = input.trim()
+        if (trimmed.isEmpty()) return null
+        if (!trimmed.contains('+') && !trimmed.contains('-')) {
+            return parseToMinorUnits(trimmed)
+        }
+        val normalized = trimmed
+            .replace("₹", "")
+            .replace("$", "")
+            .replace("€", "")
+            .replace("£", "")
+            .replace(",", "")
+            .replace(" ", "")
+        if (normalized.isEmpty()) return null
+
+        var total = 0L
+        var sign = 1L
+        var idx = 0
+        while (idx < normalized.length) {
+            var end = idx
+            while (end < normalized.length && normalized[end] != '+' && normalized[end] != '-') {
+                end++
+            }
+            val token = normalized.substring(idx, end)
+            val part = parseToMinorUnits(token) ?: return null
+            val signedPart = part * sign
+            total += signedPart
+            if (total > MAX_MINOR_UNITS) return null
+            if (end < normalized.length) {
+                sign = if (normalized[end] == '-') -1L else 1L
+                if (end == normalized.length - 1) return null
+            }
+            idx = end + 1
+        }
+        return if (total in 0L..MAX_MINOR_UNITS) total else null
+    }
+
+    fun hasArithmeticOperator(input: String): Boolean {
+        val cleaned = input.trim()
+        return cleaned.contains('+') || (cleaned.indexOf('-', startIndex = 1) > 0)
+    }
+
     fun parseToMinorUnits(input: String): Long? {
         val cleaned = input
             .replace("₹", "")

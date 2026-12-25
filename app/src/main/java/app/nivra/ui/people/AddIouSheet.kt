@@ -34,7 +34,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nivra.core.date.DateUtils
+import app.nivra.core.money.MoneyFormatter
 import app.nivra.domain.model.IouDirection
+import app.nivra.domain.model.IouWithDetails
 import app.nivra.domain.model.Person
 import app.nivra.ui.components.NivraChip
 import app.nivra.ui.components.NivraPrimaryButton
@@ -53,8 +55,10 @@ import java.time.ZoneOffset
 fun AddIouSheet(
     initialDirection: IouDirection,
     knownPeople: List<Person>,
+    existing: IouWithDetails? = null,
     onDismiss: () -> Unit,
-    onCreate: (
+    onSave: (
+        existingIou: IouWithDetails?,
         personName: String,
         direction: IouDirection,
         amountInput: String,
@@ -67,16 +71,21 @@ fun AddIouSheet(
     ) -> Unit
 ) {
     val colors = Nivra.colors
-    val spec = Nivra.spec
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var personName by remember { mutableStateOf("") }
-    var direction by remember(initialDirection) { mutableStateOf(initialDirection) }
-    var amountInput by remember { mutableStateOf("") }
-    var reason by remember { mutableStateOf("") }
-    var createdEpochDay by remember { mutableLongStateOf(DateUtils.todayEpochDay()) }
-    var dueEpochDay by remember { mutableStateOf<Long?>(null) }
-    var note by remember { mutableStateOf("") }
+    var personName by remember(existing) { mutableStateOf(existing?.person?.name ?: "") }
+    var direction by remember(existing, initialDirection) {
+        mutableStateOf(existing?.iou?.direction ?: initialDirection)
+    }
+    var amountInput by remember(existing) {
+        mutableStateOf(existing?.let { MoneyFormatter.toEditableAmount(it.iou.originalAmountPaise) } ?: "")
+    }
+    var reason by remember(existing) { mutableStateOf(existing?.iou?.reason ?: "") }
+    var createdEpochDay by remember(existing) {
+        mutableLongStateOf(existing?.iou?.createdEpochDay ?: DateUtils.todayEpochDay())
+    }
+    var dueEpochDay by remember(existing) { mutableStateOf(existing?.iou?.dueEpochDay) }
+    var note by remember(existing) { mutableStateOf(existing?.iou?.note ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
     var pickingDue by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -98,7 +107,7 @@ fun AddIouSheet(
                 .imePadding()
         ) {
             Text(
-                text = "New IOU",
+                text = if (existing != null) "Edit IOU" else "New IOU",
                 fontFamily = InterFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
@@ -154,13 +163,13 @@ fun AddIouSheet(
             NivraTextField(
                 value = amountInput,
                 onValueChange = {
-                    amountInput = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }
+                    amountInput = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' || ch == '+' || ch == '-' }
                     error = null
                 },
                 label = "Amount",
                 placeholder = "1,500",
                 prefix = Nivra.currency.symbol,
-                keyboardType = KeyboardType.Decimal,
+                keyboardType = KeyboardType.Text,
                 largeAmountStyle = true
             )
 
@@ -223,10 +232,11 @@ fun AddIouSheet(
 
             Spacer(Modifier.height(16.dp))
             NivraPrimaryButton(
-                text = "SAVE IOU",
+                text = if (existing != null) "SAVE CHANGES" else "SAVE IOU",
                 containerColor = if (direction == IouDirection.THEY_OWE_ME) colors.owedToMe else colors.iOwe,
                 onClick = {
-                    onCreate(
+                    onSave(
+                        existing,
                         personName,
                         direction,
                         amountInput,

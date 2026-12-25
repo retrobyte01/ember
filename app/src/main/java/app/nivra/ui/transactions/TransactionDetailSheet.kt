@@ -45,6 +45,7 @@ fun TransactionDetailSheet(
     transaction: Transaction,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
+    onDuplicateToday: () -> Unit = {},
     onDelete: () -> Unit
 ) {
     val colors = Nivra.colors
@@ -97,6 +98,15 @@ fun TransactionDetailSheet(
             }
 
             Spacer(Modifier.height(20.dp))
+            NivraSecondaryButton(
+                text = "Log Again Today",
+                icon = NivraIconKind.REPEAT,
+                tint = colors.secondary,
+                outlined = true,
+                onClick = onDuplicateToday,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
