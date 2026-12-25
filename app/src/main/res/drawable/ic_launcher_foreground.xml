@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cyan speed bars -->
+    <path
+        android:fillColor="#24D4FF"
+        android:pathData="M24,42h10v4h-10zM20,50h12v4h-12zM26,58h8v4h-8z" />
+    <!-- Acid lime geometric N / prism mark -->
+    <path
+        android:fillColor="#C8FF00"
+        android:pathData="M38,34h8v40h-8z" />
+    <path
+        android:fillColor="#C8FF00"
+        android:pathData="M68,34h8v40h-8z" />
+    <path
+        android:fillColor="#C8FF00"
+        android:pathData="M46,34l22,28v12l-22,-28z" />
+    <!-- Cyan accent cap on diagonal -->
+    <path
+        android:fillColor="#24D4FF"
+        android:pathData="M68,34h8v8h-8z" />
+</vector>
