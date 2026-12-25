@@ -25,6 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,10 +40,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nivra.core.money.MoneyFormatter
+import app.nivra.domain.model.CategoryId
 import app.nivra.domain.model.CategorySpend
+import app.nivra.domain.model.MonthTrendPoint
 import app.nivra.domain.model.TransactionType
 import app.nivra.ui.components.AmountText
 import app.nivra.ui.components.EmptyState
@@ -49,6 +55,7 @@ import app.nivra.ui.components.NivraChip
 import app.nivra.ui.components.NivraStatusBadge
 import app.nivra.ui.components.NivraTopBar
 import app.nivra.ui.components.SectionDivider
+import app.nivra.ui.components.TopBarIconAction
 import app.nivra.ui.icons.NivraIcon
 import app.nivra.ui.icons.NivraIconKind
 import app.nivra.ui.icons.categoryAccentColor
@@ -56,19 +63,24 @@ import app.nivra.ui.theme.InterFont
 import app.nivra.ui.theme.JetBrainsMonoFont
 import app.nivra.ui.theme.Nivra
 import app.nivra.ui.theme.expressiveGroupShape
+import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
 fun AnalyticsScreen(
     viewModel: AnalyticsViewModel,
-    onAddTransaction: () -> Unit
+    onAddTransaction: () -> Unit,
+    onExportPdf: (YearMonth) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
     val colors = Nivra.colors
+    val currency = Nivra.currency
+    val hidden = Nivra.hideBalances
     val data = state.analytics
     val isExpenseView = state.activeType == TransactionType.EXPENSE
     val breakdown = if (isExpenseView) data.spendingByCategory else data.incomeByCategory
+    var showBudgetsSheet by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         NivraTopBar(
@@ -79,6 +91,20 @@ fun AnalyticsScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = 19.sp,
                     color = colors.textPrimary
+                )
+            },
+            actions = {
+                TopBarIconAction(
+                    icon = NivraIconKind.WALLET,
+                    contentDescription = "Manage category budgets",
+                    tint = if (state.categoryBudgets.isNotEmpty()) colors.primary else colors.textPrimary,
+                    onClick = { showBudgetsSheet = true }
+                )
+                TopBarIconAction(
+                    icon = NivraIconKind.ARROW_UP,
+                    contentDescription = "Export PDF statement",
+                    tint = colors.secondary,
+                    onClick = { onExportPdf(state.selectedMonth) }
                 )
             }
         )
@@ -131,7 +157,7 @@ fun AnalyticsScreen(
                     EmptyState(
                         icon = NivraIconKind.STATS,
                         title = "No data for this month",
-                        subtitle = "Add income or expenses to see your breakdown and net change.",
+                        subtitle = "Add income or expenses to see your breakdown, trend, and net change.",
                         actionLabel = "Add transaction",
                         onAction = onAddTransaction
                     )
@@ -207,6 +233,71 @@ fun AnalyticsScreen(
                     }
                 }
 
+                // Quick spending velocity insights
+                item(key = "insights") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        NivraCard(modifier = Modifier.weight(1f), contentPadding = 14.dp) {
+                            Column {
+                                Text(
+                                    text = "DAILY AVG SPEND",
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 9.5.sp,
+                                    letterSpacing = 0.8.sp,
+                                    color = colors.textMuted
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                AmountText(
+                                    amountPaise = state.avgDailyExpensePaise,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textPrimary
+                                )
+                            }
+                        }
+                        NivraCard(modifier = Modifier.weight(1f), contentPadding = 14.dp) {
+                            val top = state.largestExpense
+                            Column {
+                                Text(
+                                    text = "LARGEST EXPENSE",
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 9.5.sp,
+                                    letterSpacing = 0.8.sp,
+                                    color = colors.textMuted
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                if (top != null) {
+                                    Text(
+                                        text = if (hidden) "${currency.symbol} ••••" else MoneyFormatter.format(top.amountPaise, currency),
+                                        fontFamily = InterFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        color = colors.expense,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = top.note.ifBlank { top.category.label },
+                                        fontSize = 11.sp,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                } else {
+                                    Text(
+                                        text = "None",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.textMuted
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item(key = "type_toggle") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -257,6 +348,56 @@ fun AnalyticsScreen(
                                     Text("1", fontFamily = JetBrainsMonoFont, fontSize = 10.sp, color = colors.textMuted)
                                     Text("${state.dailyTotalsPaise.size / 2}", fontFamily = JetBrainsMonoFont, fontSize = 10.sp, color = colors.textMuted)
                                     Text("${state.dailyTotalsPaise.size}", fontFamily = JetBrainsMonoFont, fontSize = 10.sp, color = colors.textMuted)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (state.sixMonthTrend.any { it.incomePaise > 0L || it.expensePaise > 0L }) {
+                    item(key = "six_month_trend") {
+                        NivraCard(contentPadding = 16.dp) {
+                            Column {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "6-MONTH CASHFLOW",
+                                        fontFamily = JetBrainsMonoFont,
+                                        fontSize = 10.sp,
+                                        letterSpacing = 1.sp,
+                                        color = colors.textMuted
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        TrendLegendDot("Income", colors.income)
+                                        TrendLegendDot("Spent", colors.expense)
+                                    }
+                                }
+                                Spacer(Modifier.height(14.dp))
+                                SixMonthTrendChart(
+                                    points = state.sixMonthTrend,
+                                    incomeColor = colors.income,
+                                    expenseColor = colors.expense,
+                                    trackColor = colors.surfaceElevated,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(86.dp)
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    state.sixMonthTrend.forEach { pt ->
+                                        Text(
+                                            text = pt.shortLabel,
+                                            fontFamily = JetBrainsMonoFont,
+                                            fontSize = 9.5.sp,
+                                            color = colors.textMuted
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -325,10 +466,101 @@ fun AnalyticsScreen(
                     ) { idx, cat ->
                         CategoryBreakdownRow(
                             item = cat,
+                            budgetLimitPaise = if (isExpenseView) state.categoryBudgets[cat.category] ?: 0L else 0L,
+                            onTapBudget = if (isExpenseView) ({ showBudgetsSheet = true }) else null,
                             shape = if (Nivra.spec.isExpressive) expressiveGroupShape(idx, breakdown.size) else null
                         )
                     }
                 }
+            }
+        }
+    }
+
+    if (showBudgetsSheet) {
+        val spentMap = data.spendingByCategory.associate { it.category to it.amountPaise }
+        CategoryBudgetsSheet(
+            budgets = state.categoryBudgets,
+            spentByCategory = spentMap,
+            onSetBudget = viewModel::setCategoryBudget,
+            onDismiss = { showBudgetsSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun TrendLegendDot(label: String, color: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(color)
+        )
+        Text(
+            text = label,
+            fontFamily = JetBrainsMonoFont,
+            fontSize = 9.5.sp,
+            color = Nivra.colors.textSecondary
+        )
+    }
+}
+
+@Composable
+private fun SixMonthTrendChart(
+    points: List<MonthTrendPoint>,
+    incomeColor: Color,
+    expenseColor: Color,
+    trackColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val maxVal = points.maxOfOrNull { maxOf(it.incomePaise, it.expensePaise) }?.coerceAtLeast(1L) ?: 1L
+    Canvas(modifier = modifier) {
+        val count = points.size.coerceAtLeast(1)
+        val groupW = size.width / count
+        val barW = (groupW * 0.28f).coerceAtLeast(6f)
+        val pairGap = (barW * 0.3f).coerceAtLeast(2f)
+
+        for (i in 0 until count) {
+            val pt = points[i]
+            val groupCenter = i * groupW + groupW / 2f
+            val leftX = groupCenter - barW - pairGap / 2f
+            val rightX = groupCenter + pairGap / 2f
+
+            drawRoundRect(
+                color = trackColor,
+                topLeft = Offset(leftX, size.height - 4f),
+                size = Size(barW, 4f),
+                cornerRadius = CornerRadius(4f, 4f)
+            )
+            drawRoundRect(
+                color = trackColor,
+                topLeft = Offset(rightX, size.height - 4f),
+                size = Size(barW, 4f),
+                cornerRadius = CornerRadius(4f, 4f)
+            )
+
+            if (pt.incomePaise > 0L) {
+                val frac = (pt.incomePaise.toDouble() / maxVal.toDouble()).toFloat().coerceIn(0f, 1f)
+                val h = (size.height * frac).coerceAtLeast(8f)
+                drawRoundRect(
+                    color = incomeColor,
+                    topLeft = Offset(leftX, size.height - h),
+                    size = Size(barW, h),
+                    cornerRadius = CornerRadius(4f, 4f)
+                )
+            }
+            if (pt.expensePaise > 0L) {
+                val frac = (pt.expensePaise.toDouble() / maxVal.toDouble()).toFloat().coerceIn(0f, 1f)
+                val h = (size.height * frac).coerceAtLeast(8f)
+                drawRoundRect(
+                    color = expenseColor,
+                    topLeft = Offset(rightX, size.height - h),
+                    size = Size(barW, h),
+                    cornerRadius = CornerRadius(4f, 4f)
+                )
             }
         }
     }
@@ -456,6 +688,8 @@ private fun SpendingRingChart(
 @Composable
 private fun CategoryBreakdownRow(
     item: CategorySpend,
+    budgetLimitPaise: Long = 0L,
+    onTapBudget: (() -> Unit)? = null,
     shape: Shape? = null
 ) {
     val colors = Nivra.colors
@@ -467,8 +701,16 @@ private fun CategoryBreakdownRow(
         animationSpec = tween(420),
         label = "catBar"
     )
+    val hasLimit = budgetLimitPaise > 0L
+    val overLimit = hasLimit && item.amountPaise > budgetLimitPaise
 
-    NivraCard(modifier = Modifier.fillMaxWidth(), shape = shape, contentPadding = 14.dp) {
+    NivraCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        accentBorderColor = if (!Nivra.spec.isExpressive && overLimit) colors.expense.copy(alpha = 0.55f) else null,
+        onClick = onTapBudget,
+        contentPadding = 14.dp
+    ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -503,8 +745,34 @@ private fun CategoryBreakdownRow(
                     fontFamily = InterFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = colors.textPrimary
+                    color = if (overLimit) colors.expense else colors.textPrimary
                 )
+            }
+            if (hasLimit) {
+                val capPct = ((item.amountPaise.toDouble() / budgetLimitPaise.toDouble()) * 100.0).roundToInt()
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (hidden) "Cap: ${currency.symbol} ••••" else "Cap: ${MoneyFormatter.format(budgetLimitPaise, currency)}",
+                        fontFamily = JetBrainsMonoFont,
+                        fontSize = 10.sp,
+                        color = colors.textMuted
+                    )
+                    Text(
+                        text = if (overLimit) "OVER ($capPct%)" else "$capPct% used",
+                        fontFamily = JetBrainsMonoFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        color = when {
+                            overLimit -> colors.expense
+                            capPct >= 80 -> colors.warning
+                            else -> colors.income
+                        }
+                    )
+                }
             }
             Spacer(Modifier.height(10.dp))
             Box(
@@ -519,7 +787,7 @@ private fun CategoryBreakdownRow(
                         .fillMaxHeight()
                         .fillMaxWidth(animatedFraction)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(accent)
+                        .background(if (overLimit) colors.expense else accent)
                 )
             }
         }

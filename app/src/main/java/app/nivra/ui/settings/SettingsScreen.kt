@@ -127,6 +127,12 @@ fun SettingsScreen(
         if (uri != null) viewModel.exportCsv(uri)
     }
 
+    val exportPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) viewModel.exportPdfStatement(uri, DateUtils.currentYearMonth())
+    }
+
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -280,7 +286,8 @@ fun SettingsScreen(
                                 )
                             }
                             Text(
-                                text = MoneyFormatter.format(prefs.openingBalancePaise, prefs.selectedCurrency),
+                                text = if (prefs.hideBalances) "${prefs.selectedCurrency.symbol} ••••"
+                                else MoneyFormatter.format(prefs.openingBalancePaise, prefs.selectedCurrency),
                                 fontFamily = InterFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
@@ -322,9 +329,11 @@ fun SettingsScreen(
                                 )
                             }
                             Text(
-                                text = if (prefs.monthlyBudgetPaise > 0L) {
-                                    MoneyFormatter.format(prefs.monthlyBudgetPaise, prefs.selectedCurrency)
-                                } else "Off",
+                                text = when {
+                                    prefs.monthlyBudgetPaise <= 0L -> "Off"
+                                    prefs.hideBalances -> "${prefs.selectedCurrency.symbol} ••••"
+                                    else -> MoneyFormatter.format(prefs.monthlyBudgetPaise, prefs.selectedCurrency)
+                                },
                                 fontFamily = InterFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
@@ -413,7 +422,7 @@ fun SettingsScreen(
             item(key = "backup_group") {
                 Column(verticalArrangement = Arrangement.spacedBy(if (isExpressive) 3.dp else 10.dp)) {
                     NivraCard(
-                        shape = if (isExpressive) expressiveGroupShape(0, 3) else null,
+                        shape = if (isExpressive) expressiveGroupShape(0, 4) else null,
                         onClick = {
                             onRequireAuth {
                                 onSuppressAutoLock()
@@ -437,7 +446,7 @@ fun SettingsScreen(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "Full backup including IOUs & recurring rules",
+                                    text = "Full backup including IOUs, budgets & recurring rules",
                                     fontFamily = InterFont,
                                     fontSize = 12.sp,
                                     color = colors.textSecondary
@@ -448,7 +457,42 @@ fun SettingsScreen(
                     }
 
                     NivraCard(
-                        shape = if (isExpressive) expressiveGroupShape(1, 3) else null,
+                        shape = if (isExpressive) expressiveGroupShape(1, 4) else null,
+                        onClick = {
+                            onRequireAuth {
+                                onSuppressAutoLock()
+                                exportPdfLauncher.launch("nivra-statement-${DateUtils.currentYearMonth()}.pdf")
+                            }
+                        },
+                        contentPadding = 16.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            NivraIcon(kind = NivraIconKind.STATS, tint = colors.secondary, size = 20.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Export PDF statement",
+                                    fontFamily = InterFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Printable A4 monthly summary, categories & ledger",
+                                    fontFamily = InterFont,
+                                    fontSize = 12.sp,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            NivraIcon(kind = NivraIconKind.CHEVRON_RIGHT, tint = colors.textMuted, size = 16.dp)
+                        }
+                    }
+
+                    NivraCard(
+                        shape = if (isExpressive) expressiveGroupShape(2, 4) else null,
                         onClick = {
                             onRequireAuth {
                                 onSuppressAutoLock()
@@ -472,7 +516,7 @@ fun SettingsScreen(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "Open transactions in Excel or Google Sheets",
+                                    text = "Formula-safe CSV for Excel or Google Sheets",
                                     fontFamily = InterFont,
                                     fontSize = 12.sp,
                                     color = colors.textSecondary
@@ -483,7 +527,7 @@ fun SettingsScreen(
                     }
 
                     NivraCard(
-                        shape = if (isExpressive) expressiveGroupShape(2, 3) else null,
+                        shape = if (isExpressive) expressiveGroupShape(3, 4) else null,
                         onClick = {
                             onSuppressAutoLock()
                             importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
@@ -521,6 +565,41 @@ fun SettingsScreen(
             item(key = "privacy_hdr") {
                 Spacer(Modifier.height(4.dp))
                 SectionDivider(label = "SECURITY & PRIVACY")
+            }
+
+            item(key = "vault_status") {
+                NivraCard(
+                    accentBorderColor = if (isExpressive) null else colors.income.copy(alpha = 0.45f),
+                    containerColor = if (isExpressive) colors.secondaryContainer.copy(alpha = 0.45f) else null,
+                    contentPadding = 14.dp
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            NivraIcon(kind = NivraIconKind.SHIELD, tint = colors.income, size = 18.dp)
+                            Text(
+                                text = "Local Vault Encrypted",
+                                fontFamily = InterFont,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = colors.textPrimary
+                            )
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            NivraStatusBadge(label = "SQLCIPHER AES-256", color = colors.income)
+                            NivraStatusBadge(label = "ANDROID KEYSTORE", color = colors.secondary)
+                            NivraStatusBadge(label = "NO CLOUD BACKUP", color = colors.primary)
+                            if (prefs.flagSecureEnabled) {
+                                NivraStatusBadge(label = "SCREEN SHIELD", color = colors.warning)
+                            }
+                        }
+                    }
+                }
             }
 
             item(key = "lock_modes") {
@@ -718,7 +797,7 @@ fun SettingsScreen(
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "All data stays on this device with cloud auto-backup disabled. Camera is only used when scanning QR codes. Backups never include your PIN hash.",
+                            text = "Database is encrypted at rest with SQLCipher AES-256 and a Keystore-wrapped key. Cloud auto-backup is disabled and backups exclude your PIN hash.",
                             fontFamily = InterFont,
                             fontSize = 12.sp,
                             lineHeight = 18.sp,

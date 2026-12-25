@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +48,7 @@ import app.nivra.ui.components.AmountText
 import app.nivra.ui.components.AnimatedAmountText
 import app.nivra.ui.components.EmptyState
 import app.nivra.ui.components.NivraCard
+import app.nivra.ui.components.NivraChip
 import app.nivra.ui.components.NivraSecondaryButton
 import app.nivra.ui.components.NivraStatusBadge
 import app.nivra.ui.components.NivraTopBar
@@ -66,8 +69,11 @@ import kotlin.math.roundToInt
 fun DashboardScreen(
     viewModel: DashboardViewModel,
     onAddTransaction: () -> Unit,
+    onAddIncome: () -> Unit = {},
     onAddIou: () -> Unit,
+    onScanQr: () -> Unit = {},
     onOpenTransactions: () -> Unit,
+    onOpenRecurring: () -> Unit = {},
     onOpenPeople: () -> Unit,
     onOpenAnalytics: () -> Unit,
     onOpenSearch: () -> Unit,
@@ -254,6 +260,41 @@ fun DashboardScreen(
                 }
             }
 
+            // Quick Action Pill Strip
+            item(key = "quick_actions") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NivraChip(
+                        label = "− Expense",
+                        selected = false,
+                        accentColor = colors.expense,
+                        onClick = onAddTransaction
+                    )
+                    NivraChip(
+                        label = "+ Income",
+                        selected = false,
+                        accentColor = colors.income,
+                        onClick = onAddIncome
+                    )
+                    NivraChip(
+                        label = "Scan QR",
+                        selected = false,
+                        accentColor = colors.primary,
+                        onClick = onScanQr
+                    )
+                    NivraChip(
+                        label = "Recurring",
+                        selected = false,
+                        accentColor = colors.secondary,
+                        onClick = onOpenRecurring
+                    )
+                }
+            }
+
             // Optional Monthly Budget Progress Card
             if (state.monthlyBudgetPaise > 0L) {
                 item(key = "budget_card") {
@@ -369,6 +410,131 @@ fun DashboardScreen(
                         onClick = onOpenAnalytics,
                         modifier = Modifier.weight(1f)
                     )
+                }
+            }
+
+            if (summary.monthIncomePaise > 0L) {
+                item(key = "cashflow_ratio") {
+                    val savedPaise = summary.monthIncomePaise - summary.monthExpensePaise
+                    val savedPct = ((savedPaise.toDouble() / summary.monthIncomePaise.toDouble()) * 100.0).roundToInt()
+                    val spendFraction = (summary.monthExpensePaise.toDouble() / summary.monthIncomePaise.toDouble())
+                        .toFloat()
+                        .coerceIn(0f, 1f)
+                    val animSpend by animateFloatAsState(targetValue = spendFraction, animationSpec = tween(420), label = "cashflow")
+                    NivraCard(onClick = onOpenAnalytics, contentPadding = 12.dp) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (spec.isClaudeCode) "savings_rate" else "CASHFLOW RATIO",
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 0.8.sp,
+                                    color = colors.textMuted
+                                )
+                                Text(
+                                    text = if (savedPct >= 0) "$savedPct% saved" else "Spent ${-savedPct + 100}% of income",
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    color = if (savedPct >= 0) colors.income else colors.expense
+                                )
+                            }
+                            Spacer(Modifier.height(7.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(colors.income.copy(alpha = 0.25f))
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(animSpend)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(if (savedPct < 0) colors.expense else colors.secondary)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (state.overBudgetCategoryCount > 0) {
+                item(key = "cat_budget_alert") {
+                    NivraCard(
+                        accentBorderColor = if (spec.isExpressive) null else colors.warning.copy(alpha = 0.55f),
+                        containerColor = if (spec.isExpressive) colors.warning.copy(alpha = 0.14f) else null,
+                        contentPadding = 12.dp,
+                        onClick = onOpenAnalytics
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            NivraIcon(kind = NivraIconKind.ALERT, tint = colors.warning, size = 18.dp)
+                            Text(
+                                text = "${state.overBudgetCategoryCount} category budget${if (state.overBudgetCategoryCount > 1) "s" else ""} exceeded",
+                                fontFamily = InterFont,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = colors.textPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            NivraStatusBadge(label = "CHECK", color = colors.warning)
+                        }
+                    }
+                }
+            }
+
+            if (state.upcomingRecurring.isNotEmpty()) {
+                val nextRule = state.upcomingRecurring.first()
+                item(key = "upcoming_recurring") {
+                    val isInc = nextRule.type == TransactionType.INCOME
+                    val amountText = if (state.hideBalances) {
+                        "${currency.symbol} ••••"
+                    } else {
+                        MoneyFormatter.format(nextRule.amountPaise, currency)
+                    }
+                    NivraCard(
+                        contentPadding = 12.dp,
+                        onClick = onOpenRecurring
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            NivraIcon(kind = NivraIconKind.REPEAT, tint = colors.secondary, size = 18.dp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Upcoming: ${nextRule.category.label}" +
+                                        if (nextRule.note.isNotBlank()) " · ${nextRule.note}" else "",
+                                    fontFamily = InterFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Due ${DateUtils.formatShortDate(nextRule.nextDueEpochDay)} · ${nextRule.frequency.label}",
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 10.sp,
+                                    color = colors.textMuted
+                                )
+                            }
+                            Text(
+                                text = (if (isInc) "+ " else "− ") + amountText,
+                                fontFamily = InterFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = if (isInc) colors.income else colors.expense
+                            )
+                        }
+                    }
                 }
             }
 

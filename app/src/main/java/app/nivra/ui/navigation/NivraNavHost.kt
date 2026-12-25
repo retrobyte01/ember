@@ -1,5 +1,8 @@
 package app.nivra.ui.navigation
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -10,18 +13,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.nivra.AppContainer
 import app.nivra.domain.model.IouDirection
+import app.nivra.domain.model.IouWithDetails
 import app.nivra.domain.model.Transaction
 import app.nivra.domain.model.TransactionType
 import app.nivra.ui.analytics.AnalyticsScreen
@@ -50,6 +57,8 @@ import app.nivra.ui.transactions.RecurringRulesSheet
 import app.nivra.ui.transactions.TransactionDetailSheet
 import app.nivra.ui.transactions.TransactionsScreen
 import app.nivra.ui.transactions.TransactionsViewModel
+import kotlinx.coroutines.launch
+import java.time.YearMonth
 
 @Composable
 fun NivraMainShell(
@@ -57,19 +66,26 @@ fun NivraMainShell(
     onSuppressAutoLock: () -> Unit = {},
     onRequireAuth: (onAuthorized: () -> Unit) -> Unit = { it() }
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     val dashboardVm: DashboardViewModel = viewModel(
         factory = DashboardViewModel.Factory(
             container.preferencesRepository,
             container.transactionRepository,
             container.iouRepository,
-            container.calculateBalance
+            container.recurringRepository,
+            container.budgetRepository,
+            container.calculateBalance,
+            container.clockTick
         )
     )
     val transactionsVm: TransactionsViewModel = viewModel(
         factory = TransactionsViewModel.Factory(
             container.transactionRepository,
             container.recurringRepository,
-            container.validateInputs
+            container.validateInputs,
+            container.clockTick
         )
     )
     val peopleVm: PeopleViewModel = viewModel(
@@ -83,7 +99,10 @@ fun NivraMainShell(
     val analyticsVm: AnalyticsViewModel = viewModel(
         factory = AnalyticsViewModel.Factory(
             container.transactionRepository,
-            container.calculateAnalytics
+            container.budgetRepository,
+            container.calculateAnalytics,
+            container.validateInputs,
+            container.clockTick
         )
     )
     val settingsVm: SettingsViewModel = viewModel(
@@ -92,6 +111,7 @@ fun NivraMainShell(
             container.transactionRepository,
             container.iouRepository,
             container.recurringRepository,
+            container.budgetRepository,
             container.backupManager,
             container.validateInputs
         )
@@ -109,10 +129,34 @@ fun NivraMainShell(
     var detailTx by remember { mutableStateOf<Transaction?>(null) }
     var showRecurringSheet by remember { mutableStateOf(false) }
     var addIouDirection by remember { mutableStateOf<IouDirection?>(null) }
+    var editingIou by remember { mutableStateOf<IouWithDetails?>(null) }
     var detailIouId by remember { mutableStateOf<Long?>(null) }
     var qrShareMode by remember { mutableStateOf<QrShareMode?>(null) }
     var showQrScanner by remember { mutableStateOf(false) }
     var pendingQrAction by remember { mutableStateOf<PendingQrAction?>(null) }
+    var pendingPdfMonth by remember { mutableStateOf<YearMonth?>(null) }
+
+    val pdfExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val month = pendingPdfMonth
+        pendingPdfMonth = null
+        if (uri != null && month != null) {
+            scope.launch {
+                val res = container.backupManager.exportPdfStatementToUri(uri, month)
+                val msg = if (res.isSuccess) {
+                    "PDF statement saved (${res.getOrThrow()} transactions)."
+                } else {
+                    res.exceptionOrNull()?.message ?: "Could not save PDF statement."
+                }
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        container.refreshClock()
+    }
 
     val navItems = remember {
         listOf(
@@ -159,8 +203,11 @@ fun NivraMainShell(
                         Routes.HOME -> DashboardScreen(
                             viewModel = dashboardVm,
                             onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
-                            onAddIou = { addIouDirection = IouDirection.THEY_OWE_ME },
+                            onAddIncome = { editingTx = null; txSheetType = TransactionType.INCOME },
+                            onAddIou = { editingIou = null; addIouDirection = IouDirection.THEY_OWE_ME },
+                            onScanQr = { showQrScanner = true },
                             onOpenTransactions = { openSearchOnTransactions = false; currentRoute = Routes.TRANSACTIONS },
+                            onOpenRecurring = { showRecurringSheet = true },
                             onOpenPeople = { currentRoute = Routes.PEOPLE },
                             onOpenAnalytics = { currentRoute = Routes.ANALYTICS },
                             onOpenSearch = { openSearchOnTransactions = true; currentRoute = Routes.TRANSACTIONS },
@@ -176,13 +223,20 @@ fun NivraMainShell(
                         )
                         Routes.PEOPLE -> PeopleScreen(
                             viewModel = peopleVm,
-                            onAddIou = { dir -> addIouDirection = dir },
+                            onAddIou = { dir -> editingIou = null; addIouDirection = dir },
                             onSelectIou = { item -> detailIouId = item.iou.id },
                             onScanQr = { showQrScanner = true }
                         )
                         Routes.ANALYTICS -> AnalyticsScreen(
                             viewModel = analyticsVm,
-                            onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE }
+                            onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
+                            onExportPdf = { month ->
+                                onRequireAuth {
+                                    pendingPdfMonth = month
+                                    onSuppressAutoLock()
+                                    pdfExportLauncher.launch("nivra-statement-$month.pdf")
+                                }
+                            }
                         )
                         Routes.SETTINGS -> SettingsScreen(
                             viewModel = settingsVm,
@@ -209,8 +263,8 @@ fun NivraMainShell(
             onDismiss = { showQuickAdd = false },
             onAddIncome = { editingTx = null; txSheetType = TransactionType.INCOME },
             onAddExpense = { editingTx = null; txSheetType = TransactionType.EXPENSE },
-            onTheyOweMe = { addIouDirection = IouDirection.THEY_OWE_ME },
-            onIOweThem = { addIouDirection = IouDirection.I_OWE_THEM }
+            onTheyOweMe = { editingIou = null; addIouDirection = IouDirection.THEY_OWE_ME },
+            onIOweThem = { editingIou = null; addIouDirection = IouDirection.I_OWE_THEM }
         )
     }
 
@@ -246,6 +300,9 @@ fun NivraMainShell(
                 txSheetType = selectedTx.type
                 detailTx = null
             },
+            onDuplicateToday = {
+                transactionsVm.duplicateToday(selectedTx) { detailTx = null }
+            },
             onDelete = {
                 transactionsVm.deleteTransaction(selectedTx.id) { detailTx = null }
             }
@@ -255,6 +312,8 @@ fun NivraMainShell(
     if (showRecurringSheet) {
         RecurringRulesSheet(
             rules = recurringRules,
+            onAddRule = transactionsVm::addRecurringRule,
+            onRunDueNow = transactionsVm::runDueRecurringNow,
             onToggleActive = transactionsVm::toggleRecurringRule,
             onDelete = transactionsVm::deleteRecurringRule,
             onDismiss = { showRecurringSheet = false }
@@ -266,19 +325,35 @@ fun NivraMainShell(
         AddIouSheet(
             initialDirection = openIouDir,
             knownPeople = peopleState.knownPeople,
-            onDismiss = { addIouDirection = null },
-            onCreate = { personName, direction, amountInput, reason, createdDay, dueDay, note, onError, onSuccess ->
-                peopleVm.createIou(
-                    personName = personName,
-                    direction = direction,
-                    amountInput = amountInput,
-                    reason = reason,
-                    createdEpochDay = createdDay,
-                    dueEpochDay = dueDay,
-                    note = note,
-                    onError = onError,
-                    onSuccess = onSuccess
-                )
+            existing = editingIou,
+            onDismiss = { addIouDirection = null; editingIou = null },
+            onSave = { existing, personName, direction, amountInput, reason, createdDay, dueDay, note, onError, onSuccess ->
+                if (existing != null) {
+                    peopleVm.updateIou(
+                        iou = existing,
+                        personName = personName,
+                        direction = direction,
+                        amountInput = amountInput,
+                        reason = reason,
+                        createdEpochDay = createdDay,
+                        dueEpochDay = dueDay,
+                        note = note,
+                        onError = onError,
+                        onSuccess = onSuccess
+                    )
+                } else {
+                    peopleVm.createIou(
+                        personName = personName,
+                        direction = direction,
+                        amountInput = amountInput,
+                        reason = reason,
+                        createdEpochDay = createdDay,
+                        dueEpochDay = dueDay,
+                        note = note,
+                        onError = onError,
+                        onSuccess = onSuccess
+                    )
+                }
             }
         )
     }
@@ -298,6 +373,12 @@ fun NivraMainShell(
                 )
             },
             onShareQr = { mode -> qrShareMode = mode },
+            onEditIou = {
+                editingIou = activeDetailIou
+                addIouDirection = activeDetailIou.iou.direction
+                detailIouId = null
+            },
+            onSuppressAutoLock = onSuppressAutoLock,
             onDeletePayment = { paymentId ->
                 peopleVm.deletePayment(paymentId)
             },

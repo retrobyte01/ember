@@ -1,5 +1,6 @@
 package app.nivra.ui.people
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -24,6 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +45,7 @@ import app.nivra.ui.components.EmptyState
 import app.nivra.ui.components.NivraCard
 import app.nivra.ui.components.NivraChip
 import app.nivra.ui.components.NivraStatusBadge
+import app.nivra.ui.components.NivraTextField
 import app.nivra.ui.components.NivraTopBar
 import app.nivra.ui.components.SectionDivider
 import app.nivra.ui.components.TopBarIconAction
@@ -59,6 +64,7 @@ fun PeopleScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val colors = Nivra.colors
+    var searchOpen by remember { mutableStateOf(false) }
 
     val showTheyOwe = state.filter == PeopleFilter.ALL || state.filter == PeopleFilter.THEY_OWE_ME
     val showIOwe = state.filter == PeopleFilter.ALL || state.filter == PeopleFilter.I_OWE_THEM
@@ -90,6 +96,15 @@ fun PeopleScreen(
             },
             actions = {
                 TopBarIconAction(
+                    icon = NivraIconKind.SEARCH,
+                    contentDescription = "Search IOUs",
+                    tint = if (searchOpen || state.searchQuery.isNotBlank()) colors.primary else colors.textPrimary,
+                    onClick = {
+                        searchOpen = !searchOpen
+                        if (!searchOpen) viewModel.setSearchQuery("")
+                    }
+                )
+                TopBarIconAction(
                     icon = NivraIconKind.QR,
                     contentDescription = "Scan Nivra QR code",
                     tint = colors.primary,
@@ -97,6 +112,16 @@ fun PeopleScreen(
                 )
             }
         )
+
+        AnimatedVisibility(visible = searchOpen) {
+            NivraTextField(
+                value = state.searchQuery,
+                onValueChange = viewModel::setSearchQuery,
+                label = "Search",
+                placeholder = "Person, reason, or note...",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
 
         // Summary header row
         val currency = Nivra.currency
@@ -152,7 +177,7 @@ fun PeopleScreen(
             }
         }
 
-        // Filter chips
+        // Filter + Sort chips
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -168,25 +193,39 @@ fun PeopleScreen(
                     onClick = { viewModel.setFilter(f) }
                 )
             }
+            if (state.filter != PeopleFilter.PAID) {
+                NivraChip(
+                    label = "Sort: ${state.sort.label}",
+                    selected = false,
+                    accentColor = colors.secondary,
+                    onClick = viewModel::cycleSort
+                )
+            }
         }
 
         if (!hasAnyVisible) {
+            val isSearching = state.searchQuery.isNotBlank()
             EmptyState(
                 icon = NivraIconKind.PEOPLE,
-                title = when (state.filter) {
-                    PeopleFilter.PAID -> "No settled IOUs yet"
-                    PeopleFilter.THEY_OWE_ME -> "Nobody owes you right now"
-                    PeopleFilter.I_OWE_THEM -> "You owe nobody right now"
-                    PeopleFilter.ALL -> "No IOUs tracked yet"
+                title = when {
+                    isSearching -> "No matching IOUs"
+                    state.filter == PeopleFilter.PAID -> "No settled IOUs yet"
+                    state.filter == PeopleFilter.THEY_OWE_ME -> "Nobody owes you right now"
+                    state.filter == PeopleFilter.I_OWE_THEM -> "You owe nobody right now"
+                    else -> "No IOUs tracked yet"
                 },
-                subtitle = "Keep track of shared bills, lent money, due dates, and partial repayments.",
-                actionLabel = if (state.filter == PeopleFilter.I_OWE_THEM) "Record what you owe" else "Add an IOU",
-                onAction = {
+                subtitle = if (isSearching) {
+                    "Try a different name, reason, or filter."
+                } else {
+                    "Keep track of shared bills, lent money, due dates, and partial repayments."
+                },
+                actionLabel = if (isSearching) null else if (state.filter == PeopleFilter.I_OWE_THEM) "Record what you owe" else "Add an IOU",
+                onAction = if (isSearching) null else ({
                     onAddIou(
                         if (state.filter == PeopleFilter.I_OWE_THEM) IouDirection.I_OWE_THEM
                         else IouDirection.THEY_OWE_ME
                     )
-                },
+                }),
                 modifier = Modifier.weight(1f)
             )
         } else {

@@ -6,7 +6,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -47,14 +52,17 @@ fun AnimatedAmountText(
         return
     }
 
-    val fromRef = remember { longArrayOf(0L) }
+    var revealedOnce by rememberSaveable { mutableStateOf(false) }
+    var lastSettledPaise by rememberSaveable { mutableLongStateOf(0L) }
+
+    val fromRef = remember { longArrayOf(if (revealedOnce) lastSettledPaise else 0L) }
     val targetRef = remember { longArrayOf(amountPaise) }
-    val progress = remember { Animatable(0f) }
+    val progress = remember { Animatable(if (revealedOnce && amountPaise == lastSettledPaise) 1f else 0f) }
 
     LaunchedEffect(amountPaise) {
-        if (amountPaise != targetRef[0] || progress.value == 0f) {
+        if (!revealedOnce || amountPaise != lastSettledPaise) {
             val currentDisplayed = if (progress.value >= 1f) {
-                targetRef[0]
+                lastSettledPaise
             } else {
                 lerpWholeUnits(fromRef[0], targetRef[0], progress.value)
             }
@@ -65,6 +73,8 @@ fun AnimatedAmountText(
                 targetValue = 1f,
                 animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
             )
+            lastSettledPaise = amountPaise
+            revealedOnce = true
         }
     }
 
