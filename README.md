@@ -10,8 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/retrobyte01/nivra/releases">
-    <img src="https://img.shields.io/github/v/release/retrobyte01/nivra?label=latest&color=D97757&labelColor=141413" alt="Latest release" />
+  <a href="https://github.com/retrobyte01/ember/releases">
+    <img src="https://img.shields.io/github/v/release/retrobyte01/ember?label=latest&color=D97757&labelColor=141413" alt="Latest release" />
+  </a>
+  <a href="https://retrobyte01.github.io/ember/">
+    <img src="https://img.shields.io/badge/Website-retrobyte01.github.io%2Fember-FAF9F5?labelColor=141413" alt="Ember Website" />
   </a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-24D4FF?labelColor=141413" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/Vault-SQLCipher%20AES--256-C8FF00?labelColor=141413" alt="SQLCipher Encrypted" />
@@ -47,6 +50,6 @@ Requires JDK 17+ (21 recommended) and Android SDK API 35.
 
 The generated APK is saved to `app/build/outputs/apk/release/app-release.apk`.
 
-## Download
+## Website & Download
 
-Download the latest APK from the [Releases](https://github.com/retrobyte01/nivra/releases) page.
+Visit [retrobyte01.github.io/ember](https://retrobyte01.github.io/ember/) or download the latest APK directly from the [Releases](https://github.com/retrobyte01/ember/releases) page.

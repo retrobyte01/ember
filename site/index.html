@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ember — Personal Money, Simplified.</title>
+  <meta
+    name="description"
+    content="An offline-first, SQLCipher-encrypted personal finance app for Android. Track real balance, separate IOUs, category budgets, recurring schedules, QR sync, and PDF statements."
+  />
+  <link rel="icon" type="image/svg+xml" href="assets/ember-icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 256 256" fill="none">
+            <rect x="112" y="34" width="32" height="16" fill="#D97757" />
+            <rect x="64" y="50" width="128" height="20" fill="#D97757" />
+            <rect x="44" y="70" width="28" height="80" fill="#D97757" />
+            <rect x="184" y="70" width="28" height="80" fill="#D97757" />
+            <rect x="64" y="150" width="128" height="20" fill="#D97757" />
+            <rect x="116" y="170" width="24" height="22" fill="#D97757" />
+            <rect x="84" y="192" width="88" height="18" fill="#D97757" />
+            <rect x="92" y="96" width="24" height="28" fill="#F4F1EA" />
+            <rect x="140" y="96" width="24" height="28" fill="#F4F1EA" />
+          </svg>
+        </span>
+        <span>Ember</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#showcase">Themes</a>
+        <a href="#features">Features</a>
+        <a href="#security">Security</a>
+        <a href="#download">Releases</a>
+      </nav>
+
+      <a
+        href="https://github.com/retrobyte01/ember/releases/download/v1.5.0/Ember-v1.5.0.apk"
+        class="nav-cta"
+        id="nav-download-btn"
+      >
+        Download APK
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <div class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        <span>Offline Android Finance · Android 8.0+</span>
+      </div>
+
+      <h1>Personal money, kept <em>strictly</em> on your phone.</h1>
+
+      <p class="hero-sub">
+        Track real available cash separately from IOUs, set per-category monthly budgets,
+        scan peer QR codes offline, export A4 PDF statements, and lock everything inside a
+        SQLCipher AES-256 vault.
+      </p>
+
+      <div class="hero-actions">
+        <a
+          href="https://github.com/retrobyte01/ember/releases/download/v1.5.0/Ember-v1.5.0.apk"
+          class="btn-primary btn-terracotta"
+          id="hero-download-btn"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span id="hero-download-label">Download Ember v1.5.0 APK</span>
+        </a>
+        <a href="https://github.com/retrobyte01/ember" class="btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.63-5.37-12-12-12Z" />
+          </svg>
+          <span>View Source</span>
+        </a>
+      </div>
+
+      <div class="trust-strip">
+        <span>SQLCipher AES-256</span>
+        <span>·</span>
+        <span>Android Keystore Master Key</span>
+        <span>·</span>
+        <span>Zero Cloud Accounts</span>
+        <span>·</span>
+        <span>INR ₹ · USD $ · EUR € · GBP £</span>
+      </div>
+    </section>
+
+    <section class="dark-band" id="showcase">
+      <div class="container showcase-grid">
+        <div>
+          <div class="section-label">Interactive Preview</div>
+          <h2>Three distinct design languages. One fast ledger.</h2>
+          <p class="dark-copy">
+            Switch between an AMOLED lime terminal dashboard, a warm charcoal CLI workspace,
+            and Material 3 Expressive surfaces — complete with six selectable home-screen disguise icons.
+          </p>
+
+          <div class="control-block">
+            <div class="control-title">Theme</div>
+            <div class="pill-group" role="tablist" aria-label="Theme selector">
+              <button class="pill-btn active" data-theme-choice="terminal" type="button">Ember Terminal</button>
+              <button class="pill-btn" data-theme-choice="cli" type="button">Ember CLI</button>
+              <button class="pill-btn" data-theme-choice="m3" type="button">Material 3 Expressive</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-title">Display Currency</div>
+            <div class="pill-group" role="group" aria-label="Currency selector">
+              <button class="pill-btn active" data-currency-choice="INR" type="button">₹ INR</button>
+              <button class="pill-btn" data-currency-choice="USD" type="button">$ USD</button>
+              <button class="pill-btn" data-currency-choice="EUR" type="button">€ EUR</button>
+              <button class="pill-btn" data-currency-choice="GBP" type="button">£ GBP</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-title">6 Home-Screen Icon &amp; Name Options</div>
+            <div class="launcher-row">
+              <div class="launcher-item default-badge">
+                <span class="launcher-swatch" style="background:#141413;">
+                  <img src="assets/ember-icon.svg" width="24" height="24" alt="Ember default icon" />
+                </span>
+                <div class="launcher-meta">
+                  <div class="launcher-title">Ember</div>
+                  <div class="launcher-sub">Default</div>
+                </div>
+              </div>
+              <div class="launcher-item">
+                <span class="launcher-swatch" style="background:#08131A;">
+                  <svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2L22 12L12 22L2 12Z" fill="#163542"/><rect x="7" y="7" width="3" height="10" fill="#C8FF00"/><rect x="10" y="7" width="7" height="3" fill="#24D4FF"/><rect x="10" y="10.5" width="5" height="3" fill="#C8FF00"/><rect x="10" y="14" width="7" height="3" fill="#24D4FF"/></svg>
+                </span>
+                <div class="launcher-meta">
+                  <div class="launcher-title">Vault Prism</div>
+                  <div class="launcher-sub">Ember</div>
+                </div>
+              </div>
+              <div class="launcher-item">
+                <span class="launcher-swatch" style="background:#070B0E;">
+                  <svg width="20" height="20" viewBox="0 0 24 24"><rect x="1" y="9" width="4" height="2" fill="#24D4FF"/><rect x="6" y="5" width="3" height="14" fill="#C8FF00"/><rect x="9" y="5" width="9" height="3" fill="#C8FF00"/><rect x="9" y="10.5" width="7" height="3" fill="#C8FF00"/><rect x="9" y="16" width="9" height="3" fill="#C8FF00"/></svg>
+                </span>
+                <div class="launcher-meta">
+                  <div class="launcher-title">Terminal</div>
+                  <div class="launcher-sub">Ember</div>
+                </div>
+              </div>
+              <div class="launcher-item">
+                <span class="launcher-swatch" style="background:#0B2219;">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#34D399" stroke-width="3"/><circle cx="12" cy="12" r="3" fill="#A7F3D0"/></svg>
+                </span>
+                <div class="launcher-meta">
+                  <div class="launcher-title">Emerald Safe</div>
+                  <div class="launcher-sub">Vault</div>
+                </div>
+              </div>
+              <div class="launcher-item">
+                <span class="launcher-swatch" style="background:#162556;">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="4" width="16" height="3.5" fill="#E0ECFF"/><rect x="3" y="10" width="11" height="3.5" fill="#60A5FA"/><rect x="3" y="16" width="14" height="3.5" fill="#93C5FD"/></svg>
+                </span>
+                <div class="launcher-meta">
+                  <div class="launcher-title">Cobalt</div>
+                  <div class="launcher-sub">Ledger</div>
+                </div>
+              </div>
+              <div class="launcher-item">
+                <span class="launcher-swatch" style="background:#18191C;">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><rect x="6" y="4" width="2.5" height="6" fill="#E4E6EB"/><rect x="4" y="6" width="6.5" height="2" fill="#E4E6EB"/><rect x="14" y="6" width="6" height="2" fill="#9AA0A6"/><rect x="14" y="14" width="6" height="2" fill="#F59E0B"/><rect x="14" y="17.5" width="6" height="2" fill="#F59E0B"/></svg>
+                </span>
+                <div class="launcher-meta">
+                  <div class="launcher-title">Stealth Calc</div>
+                  <div class="launcher-sub">Calc</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="phone-frame" id="phone-frame" data-theme="terminal">
+          <div class="phone-screen">
+            <div class="phone-topbar">
+              <div class="phone-brand">
+                <span id="phone-logo-slot"></span>
+                <span id="phone-brand-text">EMBER</span>
+              </div>
+              <button class="phone-eye" id="phone-hide-btn" type="button">HIDE</button>
+            </div>
+            <div class="phone-body" id="phone-body"></div>
+            <div class="phone-nav" role="tablist" aria-label="App tabs">
+              <button class="phone-tab active" data-phone-tab="home" type="button">Home</button>
+              <button class="phone-tab" data-phone-tab="history" type="button">History</button>
+              <button class="phone-tab" data-phone-tab="people" type="button">People</button>
+              <button class="phone-tab" data-phone-tab="stats" type="button">Stats</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="paper-section container" id="features">
+      <div class="section-header">
+        <div class="section-label">Built for Clarity</div>
+        <h2>Financial truth first, zero bloat underneath.</h2>
+        <p>
+          Designed as a real offline utility — fast daily logging, honest cash accounting, and
+          clean local exports without subscriptions or accounts.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="16" cy="12" r="2"/></svg>
+          </div>
+          <h3>Real vs. Potential Balance</h3>
+          <p>
+            Money owed to you never inflates your available cash. Track actual balance cleanly alongside a separate Potential indicator and optional balance-sync checkboxes on repayments.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zm4 4h3v3h-3z"/></svg>
+          </div>
+          <h3>Offline Peer QR Sync</h3>
+          <p>
+            Share an IOU QR or one-time Settlement QR directly with another Ember phone. Native ML Kit scanning works via live camera (with flash toggle) or gallery screenshots.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </div>
+          <h3>Budgets, Trends &amp; A4 PDF</h3>
+          <p>
+            Monitor monthly &amp; per-category spending caps, 6-month income-vs-expense bars, daily averages, and generate printable offline A4 PDF statements or formula-safe CSVs.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </div>
+          <h3>Recurring Rules &amp; Inline Math</h3>
+          <p>
+            Automate weekly, monthly, or yearly rent, salary, and subscriptions with safe due catch-up. Evaluate quick sums like <code>350+120</code> inline before saving.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3>Full IOU Ledger</h3>
+          <p>
+            Edit IOUs, sort by due date or remaining balance, search notes/people, track partial payments without deleting history, and share plain-text reminders anytime.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h3>Zero-Friction Privacy</h3>
+          <p>
+            Tap once to mask every balance across screens (`••••`), turn on `FLAG_SECURE` to hide financial amounts in Android Recents, and switch your app icon &amp; launcher name.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="sand-band" id="security">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">Security Model</div>
+          <h2>Encrypted at rest. Offline by architecture.</h2>
+          <p>
+            Personal finance apps shouldn't demand your SMS inbox, contact list, or cloud credentials.
+          </p>
+        </div>
+
+        <div class="security-grid">
+          <div class="manifest-card">
+            <h3>What protects your vault</h3>
+            <ul class="manifest-list">
+              <li><span class="badge-tag">SQLCIPHER</span><span>AES-256 database encryption via Keystore AES-GCM wrapped key inside <code>noBackupFilesDir</code>.</span></li>
+              <li><span class="badge-tag">PBKDF2</span><span>Custom 4–6 digit PIN hashed with PBKDF2-HMAC-SHA256 + persistent 30-second lockout after 5 failures.</span></li>
+              <li><span class="badge-tag">FLAG_SECURE</span><span>Optional toggle blocks screenshots and blanks the app card in Android's Recents switcher.</span></li>
+              <li><span class="badge-tag">ALLOWBACKUP=FALSE</span><span>Disables OS cloud backup &amp; cleartext HTTP traffic in the manifest.</span></li>
+            </ul>
+          </div>
+
+          <div class="manifest-card">
+            <h3>Permissions Ember never asks for</h3>
+            <ul class="manifest-list">
+              <li><span class="badge-tag">NO SMS</span><span>No reading of bank alerts, OTPs, or personal messages.</span></li>
+              <li><span class="badge-tag">NO CONTACTS</span><span>Add names locally or scan QR codes — your address book stays untouched.</span></li>
+              <li><span class="badge-tag">NO LOCATION</span><span>Zero GPS or background telemetry.</span></li>
+              <li><span class="badge-tag">NO INTERNET</span><span>Camera is requested strictly on demand when opening the offline QR scanner; gallery scans use Android Photo Picker.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="paper-section container" id="download">
+      <div class="release-card">
+        <div>
+          <div class="section-label">Get Ember</div>
+          <h2>Install directly from GitHub Releases.</h2>
+          <p>
+            Open-source Kotlin &amp; Jetpack Compose APK targeting Android 8.0+ (API 26–35).
+            Universal build includes SQLCipher and offline ML Kit vision models out of the box.
+          </p>
+          <div class="hero-actions" style="justify-content:flex-start;margin-top:26px;">
+            <a
+              href="https://github.com/retrobyte01/ember/releases/download/v1.5.0/Ember-v1.5.0.apk"
+              class="btn-primary btn-terracotta"
+              id="footer-download-btn"
+            >
+              Download APK
+            </a>
+            <a href="https://github.com/retrobyte01/ember/releases" class="btn-secondary" style="color:#F4F1EA;border-color:#3A3731;">
+              All Releases
+            </a>
+          </div>
+        </div>
+
+        <div class="release-box">
+          <div class="meta-line"><span>Latest Release</span><code id="rel-version">v1.5.0</code></div>
+          <div class="meta-line"><span>APK Asset</span><code id="rel-name">Ember-v1.5.0.apk</code></div>
+          <div class="meta-line"><span>Size (Universal)</span><code id="rel-size">47.0 MiB</code></div>
+          <div class="meta-line"><span>Minimum Android</span><code>8.0 (API 26)</code></div>
+          <div class="meta-line"><span>SHA-256</span><code id="rel-sha" style="word-break:break-all;">3bdb50e8...0834487</code></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>Ember · Personal Money, Simplified.</div>
+      <div class="footer-links">
+        <a href="https://github.com/retrobyte01/ember">GitHub</a>
+        <a href="https://github.com/retrobyte01/ember/releases">Releases</a>
+        <a href="#security">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
