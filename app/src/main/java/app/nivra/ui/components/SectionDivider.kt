@@ -42,7 +42,7 @@ fun SectionDivider(
                 color = colors.primary
             )
         }
-        spec.isClaudeCode -> {
+        spec.isCliTheme -> {
             Row(
                 modifier = modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically

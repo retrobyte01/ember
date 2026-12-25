@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.nivra.ui.icons.ClaudeCrabMascot
+import app.nivra.ui.icons.EmberBotMascot
 import app.nivra.ui.icons.NivraIcon
 import app.nivra.ui.icons.NivraIconKind
 import app.nivra.ui.theme.ExpressiveCookieShape
@@ -60,11 +60,11 @@ fun EmptyState(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            if (spec.isClaudeCode) {
-                ClaudeCrabMascot(
+            if (spec.isCliTheme) {
+                EmberBotMascot(
                     size = 34.dp,
                     bodyColor = colors.primary,
-                    eyeColor = colors.background
+                    eyeColor = colors.textPrimary
                 )
             } else {
                 NivraIcon(kind = icon, tint = colors.textPrimary, size = 28.dp)

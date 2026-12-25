@@ -65,7 +65,7 @@ import app.nivra.ui.components.NivraStatusBadge
 import app.nivra.ui.components.NivraTextField
 import app.nivra.ui.components.NivraTopBar
 import app.nivra.ui.components.SectionDivider
-import app.nivra.ui.icons.ClaudeCrabMascot
+import app.nivra.ui.icons.EmberBotMascot
 import app.nivra.ui.icons.NivraIcon
 import app.nivra.ui.icons.NivraIconKind
 import app.nivra.ui.theme.InterFont
@@ -1257,7 +1257,7 @@ private fun LauncherIconSwatch(
                 when (option) {
                     AppLauncherIcon.VAULT_PRISM -> Color(0xFF08131A)
                     AppLauncherIcon.TERMINAL_CLASSIC -> Color(0xFF070B0E)
-                    AppLauncherIcon.CLAUDE_CRAB -> Color(0xFF141413)
+                    AppLauncherIcon.EMBER_BOT -> Color(0xFF141413)
                     AppLauncherIcon.EMERALD_SAFE -> Color(0xFF0B2219)
                     AppLauncherIcon.COBALT_LEDGER -> Color(0xFF162556)
                     AppLauncherIcon.STEALTH_CALC -> Color(0xFF18191C)
@@ -1266,8 +1266,8 @@ private fun LauncherIconSwatch(
         contentAlignment = Alignment.Center
     ) {
         when (option) {
-            AppLauncherIcon.CLAUDE_CRAB -> {
-                ClaudeCrabMascot(size = 24.dp, bodyColor = Color(0xFFD97757), eyeColor = Color(0xFF141413))
+            AppLauncherIcon.EMBER_BOT -> {
+                EmberBotMascot(size = 24.dp, bodyColor = Color(0xFFD97757), eyeColor = Color(0xFFF4F1EA))
             }
             AppLauncherIcon.VAULT_PRISM -> {
                 Canvas(Modifier.size(24.dp)) {
@@ -1360,11 +1360,11 @@ private fun ThemePreviewCard(
                 .border(BorderStroke(1.dp, preview.colors.border), RoundedCornerShape(14.dp))
                 .padding(7.dp)
         ) {
-            if (option == AppTheme.CLAUDE_CODE) {
-                ClaudeCrabMascot(
+            if (option == AppTheme.EMBER_CLI) {
+                EmberBotMascot(
                     size = 24.dp,
                     bodyColor = preview.colors.primary,
-                    eyeColor = preview.colors.background,
+                    eyeColor = preview.colors.textPrimary,
                     modifier = Modifier.align(Alignment.Center)
                 )
             } else {

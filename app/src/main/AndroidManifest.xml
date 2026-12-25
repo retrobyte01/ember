@@ -50,14 +50,14 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- 3. Claude Crab (Claw) -->
+        <!-- 3. Ember Bot (Ember) -->
         <activity-alias
-            android:name=".alias.ClaudeCrabAlias"
+            android:name=".alias.EmberBotAlias"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_claude_crab"
-            android:roundIcon="@mipmap/ic_launcher_claude_crab"
-            android:label="@string/app_name_claw"
+            android:icon="@mipmap/ic_launcher_ember_bot"
+            android:roundIcon="@mipmap/ic_launcher_ember_bot"
+            android:label="@string/app_name_ember"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

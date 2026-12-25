@@ -19,6 +19,22 @@ object LauncherIconManager {
         return AppLauncherIcon.VAULT_PRISM
     }
 
+    /**
+     * Guards upgrades from older versions whose selected launcher alias was retired so the app
+     * never ends up with all launcher aliases disabled.
+     */
+    fun ensureActiveAlias(context: Context) {
+        val pm = context.packageManager
+        val hasEnabled = AppLauncherIcon.entries.any { icon ->
+            val state = pm.getComponentEnabledSetting(ComponentName(context, icon.aliasClassName))
+            state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && icon == AppLauncherIcon.VAULT_PRISM)
+        }
+        if (!hasEnabled) {
+            applyIcon(context, AppLauncherIcon.EMBER_BOT)
+        }
+    }
+
     fun applyIcon(context: Context, target: AppLauncherIcon) {
         val pm = context.packageManager
         // Enable target FIRST so there is never a window with zero active launcher aliases

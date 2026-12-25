@@ -33,7 +33,7 @@
 ## Themes
 
 - **Nivra Terminal** *(default)* — AMOLED dark palette with acid lime and cyan accents, thin hairline borders, and pixel-grid icons.
-- **Claude Code** — Warm charcoal palette with terracotta orange accents and the pixel Clawd crab mascot.
+- **Ember CLI** — Warm charcoal palette with terracotta orange accents and a retro pixel CRT terminal mascot.
 - **Material 3 Expressive** — Dynamic wallpaper colors on Android 12+ (with light/dark fallback), organic shapes, tonal containers, and grouped lists.
 
 ## Building Locally

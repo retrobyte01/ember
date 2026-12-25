@@ -1,6 +1,7 @@
 package app.nivra
 
 import android.app.Application
+import app.nivra.core.launcher.LauncherIconManager
 import app.nivra.data.backup.BackupManager
 import app.nivra.data.local.NivraDatabase
 import app.nivra.data.prefs.UserPreferencesRepository
@@ -53,6 +54,7 @@ class NivraApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        LauncherIconManager.ensureActiveAlias(this)
         container = AppContainer(this)
     }
 }

@@ -25,35 +25,38 @@ import app.nivra.ui.theme.JetBrainsMonoFont
 import app.nivra.ui.theme.Nivra
 import app.nivra.ui.theme.SilkscreenFont
 
-private val clawdGrid = listOf(
-    "..TTTTTTTTTTT..",
-    "..TTETTTTTETT..",
-    "TTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTT",
-    "..TTTTTTTTTTT..",
-    "..TT.TT.TT.TT..",
-    "..TT.TT.TT.TT.."
+// 11x9 original retro CRT terminal monitor silhouette for Ember CLI
+private val emberBotGrid = listOf(
+    "....TTT....",
+    ".TTTTTTTTT.",
+    "TT.......TT",
+    "TT.EE.EE.TT",
+    "TT.EE.EE.TT",
+    "TT.......TT",
+    ".TTTTTTTTT.",
+    ".....T.....",
+    "...TTTTT..."
 )
 
 /**
- * Pixel Clawd mascot for the Claude Code theme.
+ * Original pixel CRT terminal mascot for the Ember CLI theme.
  */
 @Composable
-fun ClaudeCrabMascot(
+fun EmberBotMascot(
     modifier: Modifier = Modifier,
     size: Dp = 28.dp,
     bodyColor: Color = Color(0xFFD97757),
-    eyeColor: Color = Color(0xFF141413)
+    eyeColor: Color = Color(0xFFF4F1EA)
 ) {
     Canvas(modifier = modifier.size(size)) {
-        val rows = clawdGrid.size
-        val cols = clawdGrid[0].length
+        val rows = emberBotGrid.size
+        val cols = emberBotGrid[0].length
         val cellW = this.size.width / cols
-        val cellH = (this.size.height * 0.7f) / rows
-        val topOffset = this.size.height * 0.15f
+        val cellH = (this.size.height * 0.84f) / rows
+        val topOffset = this.size.height * 0.08f
 
         for (r in 0 until rows) {
-            val row = clawdGrid[r]
+            val row = emberBotGrid[r]
             for (c in 0 until cols) {
                 val ch = row[c]
                 if (ch != '.') {
@@ -73,12 +76,12 @@ fun NivraLogoMark(
     modifier: Modifier = Modifier,
     size: Dp = 28.dp
 ) {
-    if (Nivra.spec.isClaudeCode) {
-        ClaudeCrabMascot(
+    if (Nivra.spec.isCliTheme) {
+        EmberBotMascot(
             modifier = modifier,
             size = size,
             bodyColor = Nivra.colors.primary,
-            eyeColor = Nivra.colors.background
+            eyeColor = Nivra.colors.textPrimary
         )
         return
     }
@@ -128,7 +131,7 @@ fun NivraWordmark(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         NivraLogoMark(size = logoSize)
-        if (spec.isClaudeCode) {
+        if (spec.isCliTheme) {
             Text(
                 text = buildAnnotatedString {
                     withStyle(SpanStyle(color = colors.primary, fontWeight = FontWeight.Bold)) {

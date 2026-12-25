@@ -18,11 +18,11 @@ enum class AppLauncherIcon(
         launcherLabel = "Nivra",
         subtitle = "Acid lime speed-streak emblem"
     ),
-    CLAUDE_CRAB(
-        aliasClassName = "app.nivra.alias.ClaudeCrabAlias",
-        title = "Clawd",
-        launcherLabel = "Claw",
-        subtitle = "Terracotta crab on dark charcoal"
+    EMBER_BOT(
+        aliasClassName = "app.nivra.alias.EmberBotAlias",
+        title = "Ember",
+        launcherLabel = "Ember",
+        subtitle = "Terracotta CRT monitor on dark charcoal"
     ),
     EMERALD_SAFE(
         aliasClassName = "app.nivra.alias.EmeraldSafeAlias",

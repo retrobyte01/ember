@@ -12,10 +12,10 @@ enum class AppTheme(
         subtitle = "AMOLED obsidian, acid lime & pixel utility",
         badge = "DEFAULT"
     ),
-    CLAUDE_CODE(
-        id = "claude_code",
-        title = "Claude Code",
-        subtitle = "Warm charcoal, terracotta orange & Clawd",
+    EMBER_CLI(
+        id = "ember_cli",
+        title = "Ember CLI",
+        subtitle = "Warm charcoal, terracotta orange & terminal visor",
         badge = "CLI"
     ),
     MATERIAL_EXPRESSIVE(
@@ -26,7 +26,9 @@ enum class AppTheme(
     );
 
     companion object {
-        fun fromId(id: String?): AppTheme =
-            entries.firstOrNull { it.id == id } ?: NIVRA_TERMINAL
+        fun fromId(id: String?): AppTheme = when (id) {
+            "claude_code" -> EMBER_CLI
+            else -> entries.firstOrNull { it.id == id } ?: NIVRA_TERMINAL
+        }
     }
 }

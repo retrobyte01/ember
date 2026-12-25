@@ -199,7 +199,7 @@ fun DashboardScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = if (spec.isClaudeCode) "> ${state.greeting.lowercase()}" else state.greeting,
+                            text = if (spec.isCliTheme) "> ${state.greeting.lowercase()}" else state.greeting,
                             fontFamily = JetBrainsMonoFont,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,
@@ -214,7 +214,7 @@ fun DashboardScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = if (spec.isClaudeCode) "available_balance" else "AVAILABLE BALANCE",
+                            text = if (spec.isCliTheme) "available_balance" else "AVAILABLE BALANCE",
                             fontFamily = JetBrainsMonoFont,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,
@@ -429,7 +429,7 @@ fun DashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (spec.isClaudeCode) "savings_rate" else "CASHFLOW RATIO",
+                                    text = if (spec.isCliTheme) "savings_rate" else "CASHFLOW RATIO",
                                     fontFamily = JetBrainsMonoFont,
                                     fontSize = 10.sp,
                                     letterSpacing = 0.8.sp,

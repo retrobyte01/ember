@@ -77,7 +77,7 @@ data class NivraThemeSpec(
     val usePixelIcons: Boolean,
     val usePixelBrandFont: Boolean,
     val isExpressive: Boolean,
-    val isClaudeCode: Boolean = false
+    val isCliTheme: Boolean = false
 )
 
 val NivraTerminalSpec = NivraThemeSpec(
@@ -122,9 +122,9 @@ val NivraTerminalSpec = NivraThemeSpec(
     isExpressive = false
 )
 
-// Anthropic Claude Code CLI aesthetic: warm charcoal, slate gray & terracotta orange (#D97757)
-val ClaudeCodeSpec = NivraThemeSpec(
-    theme = AppTheme.CLAUDE_CODE,
+// Warm charcoal, slate gray & terracotta orange (#D97757) CLI aesthetic
+val EmberCliSpec = NivraThemeSpec(
+    theme = AppTheme.EMBER_CLI,
     colors = NivraColors(
         background = Color(0xFF141413),
         chromeBackground = Color(0xFF1A1917),
@@ -163,7 +163,7 @@ val ClaudeCodeSpec = NivraThemeSpec(
     usePixelIcons = true,
     usePixelBrandFont = false,
     isExpressive = false,
-    isClaudeCode = true
+    isCliTheme = true
 )
 
 private val ExpressiveLightFallback = NivraColors(
@@ -285,6 +285,6 @@ fun themeSpecFor(
     darkTheme: Boolean = false
 ): NivraThemeSpec = when (theme) {
     AppTheme.NIVRA_TERMINAL -> NivraTerminalSpec
-    AppTheme.CLAUDE_CODE -> ClaudeCodeSpec
+    AppTheme.EMBER_CLI -> EmberCliSpec
     AppTheme.MATERIAL_EXPRESSIVE -> buildMaterialExpressiveSpec(context, darkTheme)
 }
