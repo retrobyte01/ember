@@ -40,4 +40,23 @@ class CalculateAnalyticsUseCaseTest {
         assertEquals(CategoryId.OTHER, result.spendingByCategory[2].category)
         assertEquals(CategoryId.TRANSPORT, result.spendingByCategory[3].category)
     }
+
+    @Test
+    fun buildsSixMonthCashflowTrendInChronologicalOrder() {
+        val txs = listOf(
+            Transaction(1, TransactionType.INCOME, 10000_00L, CategoryId.SALARY, millis(5, 11)),
+            Transaction(2, TransactionType.EXPENSE, 4000_00L, CategoryId.BILLS, millis(10, 11)),
+            Transaction(3, TransactionType.INCOME, 12000_00L, CategoryId.SALARY, millis(1, 12)),
+            Transaction(4, TransactionType.EXPENSE, 2500_00L, CategoryId.FOOD, millis(4, 12))
+        )
+
+        val trend = useCase.buildTrend(txs, dec2026, months = 6, zone = zone)
+        assertEquals(6, trend.size)
+        assertEquals(YearMonth.of(2026, 7), trend.first().month)
+        assertEquals(YearMonth.of(2026, 12), trend.last().month)
+        assertEquals(10000_00L, trend[4].incomePaise)
+        assertEquals(4000_00L, trend[4].expensePaise)
+        assertEquals(12000_00L, trend[5].incomePaise)
+        assertEquals(2500_00L, trend[5].expensePaise)
+    }
 }

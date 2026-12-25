@@ -28,4 +28,15 @@ class MoneyFormatterTest {
         assertEquals(99_99L, MoneyFormatter.parseToMinorUnits("£99.99"))
         assertEquals(500_00L, MoneyFormatter.parseToMinorUnits("₹500"))
     }
+
+    @Test
+    fun evaluatesInlineArithmeticExpressionsSafely() {
+        assertEquals(470_00L, MoneyFormatter.parseExpressionToMinorUnits("350+120"))
+        assertEquals(750_50L, MoneyFormatter.parseExpressionToMinorUnits("1000-249.50"))
+        assertEquals(50_00L, MoneyFormatter.parseExpressionToMinorUnits("20+30.50-0.50"))
+        assertEquals(true, MoneyFormatter.hasArithmeticOperator("100+20"))
+        assertEquals(false, MoneyFormatter.hasArithmeticOperator("100.50"))
+        org.junit.Assert.assertNull(MoneyFormatter.parseExpressionToMinorUnits("100-500"))
+        org.junit.Assert.assertNull(MoneyFormatter.parseExpressionToMinorUnits("100+"))
+    }
 }

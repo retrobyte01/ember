@@ -6,30 +6,29 @@
 
 <p align="center">
   <strong>Personal Money, Simplified.</strong><br/>
-  An offline-first personal finance app for Android built with Kotlin, Jetpack Compose, Room, and DataStore.
+  An offline-first, SQLCipher-encrypted personal finance app for Android built with Kotlin, Jetpack Compose, Room, and DataStore.
 </p>
 
 <p align="center">
   <a href="https://github.com/retrobyte01/nivra/releases">
-    <img src="https://img.shields.io/github/v/release/retrobyte01/nivra?include_prereleases&label=latest&color=C8FF00&labelColor=070B0E" alt="Latest release" />
+    <img src="https://img.shields.io/github/v/release/retrobyte01/nivra?label=latest&color=C8FF00&labelColor=070B0E" alt="Latest release" />
   </a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-24D4FF?labelColor=070B0E" alt="Android 8.0+" />
-  <img src="https://img.shields.io/badge/Offline--First-Room%20DB-C8FF00?labelColor=070B0E" alt="Offline First" />
+  <img src="https://img.shields.io/badge/Vault-SQLCipher%20AES--256-C8FF00?labelColor=070B0E" alt="SQLCipher Encrypted" />
 </p>
 
 ---
 
 ## Features
 
-- **Dashboard** — Available balance with a smooth count-up animation, separate potential balance when IOUs are active, monthly spending budget tracker, quick privacy hide/show toggle, monthly income/expense summary, and recent activity.
-- **Transactions & Recurring** — Add, edit, and delete income and expenses with categories, notes, search, filtering, date sorting, and automated weekly, monthly, or yearly recurring schedules.
-- **People / IOUs** — Track who owes you and who you owe with due dates, reasons, partial or full repayments (with optional cash balance sync), payment history, and automatic status updates (`Pending`, `Partially Paid`, `Paid`, `Overdue`). IOUs stay separate from your available balance.
-- **Offline QR Sync** — Share an IOU QR or a one-time Settlement QR with another Nivra user. Scanning flips the direction automatically, guards against duplicate payments, and asks for confirmation before saving.
-- **Analytics** — Monthly income, expenses, month-over-month comparison, daily bar chart, ring chart, and category breakdown bars for both spending and income.
+- **Dashboard** — Available balance with smooth startup count-up, separate potential balance when IOUs are active, quick-action shortcuts, overall monthly budget & daily allowance tracker, cashflow savings ratio bar, upcoming recurring alert, privacy balance mask toggle, and recent activity.
+- **Transactions & Recurring** — Add, edit, repeat-today, and delete income/expenses with inline `+`/`−` math evaluation, categories, notes, search, filtering, date sorting, and a full weekly/monthly/yearly recurring schedule manager.
+- **People / IOUs** — Track who owes you and who you owe with editing, search, sorting (`Due soon`, `Highest`, `Recent`), due dates, reasons, partial or full repayments (with optional cash balance sync), shareable plain-text summaries, and automatic status updates (`Pending`, `Partially Paid`, `Paid`, `Overdue`). IOUs stay separate from your available balance.
+- **Offline QR Sync (ML Vision)** — Share an IOU QR or one-time Settlement QR with another Nivra user. On-device ML Kit barcode scanning works offline via the camera (with flashlight toggle) or directly from gallery screenshots.
+- **Analytics, Budgets & PDF Statements** — Monthly income/expenses/net summary, month-over-month change, daily average & largest expense cards, daily bar chart, 6-month cashflow trend chart, per-category monthly spending caps, category breakdown rings/bars, and offline A4 PDF statement export.
 - **Multi-Currency Display** — Supports Indian Rupee (`₹`), US Dollar (`$`), Euro (`€`), and British Pound (`£`) with regional grouping (display formatting only).
-- **Backup & CSV Export** — Export and restore full local JSON backups, or export transactions as a formula-safe CSV spreadsheet via Android's Storage Access Framework.
-- **Security & Privacy** — Choose **Off**, **Same as lock screen** (device biometrics/PIN/pattern), or a **Separate Nivra PIN** (4–6 digits, PBKDF2-HMAC-SHA256 with persistent lockout), optional `FLAG_SECURE` screenshot/Recents blocking, balance masking, and 6 selectable home-screen app icons & names.
-- **Private & Local** — No account, no cloud sync, cloud auto-backup disabled, and no SMS, contacts, or location permissions. Camera permission is only requested when scanning QR codes.
+- **Encrypted Storage & Backups** — Room database encrypted at rest using SQLCipher AES-256 with a Keystore-wrapped passphrase in `noBackupFilesDir`, plus full JSON backup/restore (with schema/limit validation) and formula-safe CSV export.
+- **Security & Discretion** — Choose **Off**, **Same as lock screen**, or a **Separate Nivra PIN** (4–6 digits, PBKDF2-HMAC-SHA256 with persistent lockout), optional `FLAG_SECURE` screenshot/Recents shield, balance masking across screens, and 6 selectable home-screen launcher icons & names.
 
 ## Themes
 
@@ -50,4 +49,4 @@ The generated APK is saved to `app/build/outputs/apk/release/app-release.apk`.
 
 ## Download
 
-Grab the latest prerelease APK from the [Releases](https://github.com/retrobyte01/nivra/releases) page.
+Download the latest APK from the [Releases](https://github.com/retrobyte01/nivra/releases) page.

@@ -38,4 +38,12 @@ class ValidateInputsUseCaseTest {
         assertTrue(validator.validateDueDate(100, 99) is ValidationResult.Invalid)
         assertEquals(ValidationResult.Valid(100L), validator.validateDueDate(100, 100))
     }
+
+    @Test
+    fun acceptsArithmeticExpressionsAndRejectsNegativeResult() {
+        assertEquals(ValidationResult.Valid(450_00L), validator.validatePositiveAmount("300+150"))
+        assertEquals(ValidationResult.Valid(225_00L), validator.validateOpeningBalance("500-275"))
+        assertTrue(validator.validatePositiveAmount("100-100") is ValidationResult.Invalid)
+        assertTrue(validator.validatePositiveAmount("50-120") is ValidationResult.Invalid)
+    }
 }
