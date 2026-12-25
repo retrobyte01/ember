@@ -1,4 +1,4 @@
-name: Android CI & Prerelease APK
+name: Android CI & Release APK
 
 on:
   push:
@@ -66,16 +66,16 @@ jobs:
           name: ${{ steps.apk.outputs.apk_name }}
           path: ${{ steps.apk.outputs.apk_name }}
 
-      - name: Create or update GitHub prerelease
+      - name: Create or update GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: "Nivra ${{ github.ref_name }}"
-          prerelease: true
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') || contains(github.ref_name, '-') }}
           generate_release_notes: true
           files: ${{ steps.apk.outputs.apk_name }}
           body: |
-            Installable Android prerelease APK for **Nivra** — *Personal Money, Simplified.*
+            Installable Android APK for **Nivra** — *Personal Money, Simplified.*
 
             Download `${{ steps.apk.outputs.apk_name }}` below and install it on your Android device (Android 8.0+).
