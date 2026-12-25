@@ -53,6 +53,7 @@ class MainActivity : FragmentActivity() {
             }
         }
         val app = application as NivraApp
+        app.container.refreshClock()
         lifecycleScope.launch {
             app.container.recurringRepository.processDueRules()
         }
@@ -129,6 +130,7 @@ class MainActivity : FragmentActivity() {
                             persistedFailedAttempts = currentPrefs.failedPinAttempts,
                             persistedLockoutUntilMillis = currentPrefs.pinLockoutUntilMillis,
                             title = if (isSensitiveConfirm) "Verify identity" else "Nivra is locked",
+                            onCancel = if (isSensitiveConfirm) ({ pendingSensitiveAction = null }) else null,
                             onRecordFailedPin = {
                                 container.preferencesRepository.recordFailedPinAttempt(System.currentTimeMillis())
                             },

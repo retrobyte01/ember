@@ -1,5 +1,6 @@
 package app.nivra.ui.security
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +65,7 @@ fun LockScreen(
     persistedFailedAttempts: Int,
     persistedLockoutUntilMillis: Long,
     title: String = "Nivra is locked",
+    onCancel: (() -> Unit)? = null,
     onRecordFailedPin: suspend () -> Pair<Int, Long>,
     onClearLockout: suspend () -> Unit,
     onRequestBiometric: () -> Unit,
@@ -76,6 +79,10 @@ fun LockScreen(
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var remainingLockoutSec by remember { mutableIntStateOf(0) }
     val shakeOffset = remember { Animatable(0f) }
+
+    BackHandler(enabled = onCancel != null) {
+        onCancel?.invoke()
+    }
 
     LaunchedEffect(persistedLockoutUntilMillis) {
         while (persistedLockoutUntilMillis > System.currentTimeMillis()) {
@@ -177,6 +184,12 @@ fun LockScreen(
                     icon = NivraIconKind.SHIELD,
                     onClick = onRequestBiometric
                 )
+                if (onCancel != null) {
+                    Spacer(Modifier.height(10.dp))
+                    TextButton(onClick = onCancel) {
+                        Text("Cancel", color = colors.textSecondary, fontFamily = InterFont)
+                    }
+                }
                 Spacer(Modifier.weight(0.6f))
             } else {
                 Spacer(Modifier.height(28.dp))
@@ -295,6 +308,12 @@ fun LockScreen(
                     enabled = input.length >= 4 && remainingLockoutSec == 0,
                     onClick = ::verifyCurrentInput
                 )
+                if (onCancel != null) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onCancel) {
+                        Text("Cancel", color = colors.textSecondary, fontFamily = InterFont)
+                    }
+                }
             }
         }
     }

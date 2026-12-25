@@ -4,10 +4,13 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -19,7 +22,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -76,13 +78,12 @@ import app.nivra.ui.icons.NivraIconKind
 import app.nivra.ui.theme.InterFont
 import app.nivra.ui.theme.JetBrainsMonoFont
 import app.nivra.ui.theme.Nivra
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.MultiFormatReader
-import com.google.zxing.PlanarYUVLuminanceSource
-import com.google.zxing.common.HybridBinarizer
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.common.InputImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -92,7 +93,7 @@ enum class QrShareMode {
     SETTLEMENT
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QrShareSheet(
     item: IouWithDetails,
@@ -108,11 +109,11 @@ fun QrShareSheet(
 
     var mode by remember(initialMode) { mutableStateOf(initialMode) }
     var ref by remember(item.iou.id) { mutableStateOf(item.iou.externalRef) }
-    var myName by remember(savedDisplayName) { mutableStateOf(savedDisplayName) }
+    // Keep typing buffer independent so trimming in DataStore never erases spaces mid-name
+    var myName by remember(item.iou.id) { mutableStateOf(savedDisplayName) }
     var settleAmountInput by remember(item.iou.id, item.remainingPaise) {
         mutableStateOf(MoneyFormatter.toEditableAmount(item.remainingPaise))
     }
-    val settleNonce = remember(item.iou.id) { IouQrCodec.newNonce() }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var amountError by remember { mutableStateOf<String?>(null) }
 
@@ -122,10 +123,16 @@ fun QrShareSheet(
         }
     }
 
-    val settlePaise = MoneyFormatter.parseToMinorUnits(settleAmountInput)
+    LaunchedEffect(myName) {
+        delay(250)
+        onSaveDisplayName(myName)
+    }
+
+    val settlePaise = MoneyFormatter.parseExpressionToMinorUnits(settleAmountInput)
+    val settleNonce = remember(item.iou.id, settlePaise) { IouQrCodec.newNonce() }
     val effectiveSender = myName.trim().ifEmpty { "Nivra user" }
 
-    LaunchedEffect(ref, mode, settlePaise, effectiveSender) {
+    LaunchedEffect(ref, mode, settlePaise, settleNonce, effectiveSender) {
         val currentRef = ref ?: return@LaunchedEffect
         amountError = null
         val raw = when (mode) {
@@ -230,12 +237,7 @@ fun QrShareSheet(
                 Spacer(Modifier.height(12.dp))
                 NivraTextField(
                     value = myName,
-                    onValueChange = {
-                        if (it.length <= 40) {
-                            myName = it
-                            onSaveDisplayName(it)
-                        }
-                    },
+                    onValueChange = { if (it.length <= 40) myName = it },
                     label = "Your name (shown to scanner)",
                     placeholder = "Your name"
                 )
@@ -243,12 +245,14 @@ fun QrShareSheet(
                 Spacer(Modifier.height(12.dp))
                 NivraTextField(
                     value = settleAmountInput,
-                    onValueChange = { settleAmountInput = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' } },
+                    onValueChange = {
+                        settleAmountInput = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' || ch == '+' || ch == '-' }
+                    },
                     label = "Amount to deduct",
                     placeholder = MoneyFormatter.toEditableAmount(item.remainingPaise),
                     prefix = currency.symbol,
                     error = amountError,
-                    keyboardType = KeyboardType.Decimal
+                    keyboardType = KeyboardType.Text
                 )
             }
 
@@ -309,16 +313,66 @@ fun QrScannerDialog(
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var torchEnabled by remember { mutableStateOf(false) }
+    var hasFlash by remember { mutableStateOf(false) }
+    var boundCamera by remember { mutableStateOf<Camera?>(null) }
+    var galleryError by remember { mutableStateOf<String?>(null) }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasPermission = granted
     }
 
+    val galleryScanner = remember {
+        val opts = BarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .build()
+        BarcodeScanning.getClient(opts)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { galleryScanner.close() }
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            galleryError = null
+            runCatching { InputImage.fromFilePath(context, uri) }
+                .onSuccess { img ->
+                    galleryScanner.process(img)
+                        .addOnSuccessListener { codes ->
+                            val raw = codes.firstOrNull()?.rawValue
+                            if (raw != null) {
+                                onResult(raw)
+                            } else {
+                                galleryError = "No QR code found in selected image."
+                            }
+                        }
+                        .addOnFailureListener {
+                            galleryError = "Could not scan image."
+                        }
+                }
+                .onFailureListenerCompat {
+                    galleryError = "Could not read selected image."
+                }
+        }
+    }
+
     LaunchedEffect(Unit) {
         if (!hasPermission) {
             onSuppressAutoLock()
             permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    LaunchedEffect(torchEnabled, boundCamera) {
+        runCatching {
+            boundCamera?.cameraControl?.enableTorch(torchEnabled)
         }
     }
 
@@ -332,8 +386,14 @@ fun QrScannerDialog(
                 .background(Color.Black)
         ) {
             if (hasPermission) {
-                CameraQrPreview(onDecoded = onResult)
-                // Clean centered targeting frame
+                CameraQrPreview(
+                    onDecoded = onResult,
+                    onCameraReady = { cam ->
+                        boundCamera = cam
+                        hasFlash = cam.cameraInfo.hasFlashUnit()
+                    }
+                )
+                // Targeting frame
                 Box(
                     modifier = Modifier
                         .align(Alignment.Center)
@@ -344,9 +404,20 @@ fun QrScannerDialog(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (galleryError != null) {
+                        Text(
+                            text = galleryError!!,
+                            fontFamily = InterFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            color = colors.expense,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                     Text(
                         text = "Point at a Nivra IOU or Settlement QR",
                         fontFamily = InterFont,
@@ -355,14 +426,41 @@ fun QrScannerDialog(
                         color = Color.White,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "100% offline camera scan — nothing leaves your device.",
+                        text = "100% offline ML vision · nothing leaves your device.",
                         fontFamily = InterFont,
                         fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = Color.White.copy(alpha = 0.72f),
                         textAlign = TextAlign.Center
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (hasFlash) {
+                            NivraSecondaryButton(
+                                text = if (torchEnabled) "Flash On" else "Flash",
+                                icon = NivraIconKind.SPARKLE,
+                                tint = if (torchEnabled) colors.primary else Color.White,
+                                outlined = true,
+                                onClick = { torchEnabled = !torchEnabled },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        NivraSecondaryButton(
+                            text = "Scan Gallery",
+                            icon = NivraIconKind.QR,
+                            tint = Color.White,
+                            outlined = true,
+                            onClick = {
+                                onSuppressAutoLock()
+                                galleryLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             } else {
                 Column(
@@ -381,11 +479,15 @@ fun QrScannerDialog(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Grant camera access only to scan Nivra QR codes from another phone.",
+                        text = "Grant camera access to scan live QR codes, or pick a QR screenshot from gallery.",
                         fontSize = 14.sp,
                         color = Color.White.copy(alpha = 0.75f),
                         textAlign = TextAlign.Center
                     )
+                    if (galleryError != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(text = galleryError!!, color = colors.expense, fontSize = 13.sp)
+                    }
                     Spacer(Modifier.height(22.dp))
                     NivraPrimaryButton(
                         text = "ALLOW CAMERA",
@@ -393,6 +495,20 @@ fun QrScannerDialog(
                             onSuppressAutoLock()
                             permissionLauncher.launch(Manifest.permission.CAMERA)
                         }
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    NivraSecondaryButton(
+                        text = "Pick QR image from Gallery",
+                        icon = NivraIconKind.QR,
+                        tint = colors.primary,
+                        outlined = true,
+                        onClick = {
+                            onSuppressAutoLock()
+                            galleryLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -414,18 +530,34 @@ fun QrScannerDialog(
     }
 }
 
+private inline fun <T> Result<T>.onFailureListenerCompat(action: (Throwable) -> Unit): Result<T> {
+    exceptionOrNull()?.let(action)
+    return this
+}
+
+@OptIn(ExperimentalGetImage::class)
 @Composable
-private fun CameraQrPreview(onDecoded: (String) -> Unit) {
+private fun CameraQrPreview(
+    onDecoded: (String) -> Unit,
+    onCameraReady: (Camera) -> Unit
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val delivered = remember { AtomicBoolean(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
+    val scanner = remember {
+        val opts = BarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .build()
+        BarcodeScanning.getClient(opts)
+    }
 
     var boundProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
             runCatching { boundProvider?.unbindAll() }
+            runCatching { scanner.close() }
             executor.shutdown()
         }
     }
@@ -441,64 +573,46 @@ private fun CameraQrPreview(onDecoded: (String) -> Unit) {
                 val preview = Preview.Builder().build().also {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
-                val reader = MultiFormatReader().apply {
-                    setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE)))
-                }
                 val analysis = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
                     .also { imgAnalysis ->
                         imgAnalysis.setAnalyzer(executor) { proxy ->
-                            try {
-                                val text = decodeProxy(proxy, reader)
-                                if (text != null && delivered.compareAndSet(false, true)) {
-                                    ContextCompat.getMainExecutor(context).execute {
-                                        onDecoded(text)
+                            val mediaImage = proxy.image
+                            if (mediaImage == null || delivered.get()) {
+                                proxy.close()
+                                return@setAnalyzer
+                            }
+                            val image = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
+                            scanner.process(image)
+                                .addOnSuccessListener { barcodes ->
+                                    val raw = barcodes.firstOrNull()?.rawValue
+                                    if (raw != null && delivered.compareAndSet(false, true)) {
+                                        ContextCompat.getMainExecutor(context).execute {
+                                            onDecoded(raw)
+                                        }
                                     }
                                 }
-                            } finally {
-                                proxy.close()
-                            }
+                                .addOnCompleteListener {
+                                    proxy.close()
+                                }
                         }
                     }
 
                 runCatching {
                     provider.unbindAll()
-                    provider.bindToLifecycle(
+                    val cam = provider.bindToLifecycle(
                         lifecycleOwner,
                         CameraSelector.DEFAULT_BACK_CAMERA,
                         preview,
                         analysis
                     )
+                    onCameraReady(cam)
                 }
             }, ContextCompat.getMainExecutor(ctx))
             previewView
         }
     )
-}
-
-private fun decodeProxy(proxy: ImageProxy, reader: MultiFormatReader): String? {
-    val plane = proxy.planes.firstOrNull() ?: return null
-    val buffer = plane.buffer
-    val bytes = ByteArray(buffer.remaining())
-    buffer.get(bytes)
-    val source = PlanarYUVLuminanceSource(
-        bytes,
-        proxy.width,
-        proxy.height,
-        0,
-        0,
-        proxy.width,
-        proxy.height,
-        false
-    )
-    return try {
-        reader.decodeWithState(BinaryBitmap(HybridBinarizer(source))).text
-    } catch (_: Exception) {
-        null
-    } finally {
-        reader.reset()
-    }
 }
 
 sealed class PendingQrAction {
@@ -511,7 +625,7 @@ sealed class PendingQrAction {
     data class Error(val message: String) : PendingQrAction()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QrConfirmSheet(
     action: PendingQrAction,
@@ -521,7 +635,6 @@ fun QrConfirmSheet(
 ) {
     val colors = Nivra.colors
     val currency = Nivra.currency
-    val spec = Nivra.spec
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(

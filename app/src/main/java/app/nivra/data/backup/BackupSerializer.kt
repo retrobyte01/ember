@@ -2,6 +2,7 @@ package app.nivra.data.backup
 
 import app.nivra.core.date.DateUtils
 import app.nivra.core.money.MoneyFormatter
+import app.nivra.data.local.entity.CategoryBudgetEntity
 import app.nivra.data.local.entity.IouEntity
 import app.nivra.data.local.entity.IouPaymentEntity
 import app.nivra.data.local.entity.PersonEntity
@@ -26,10 +27,11 @@ data class BackupPayload(
     val people: List<PersonEntity>,
     val ious: List<IouEntity>,
     val iouPayments: List<IouPaymentEntity>,
-    val recurringRules: List<RecurringRuleEntity> = emptyList()
+    val recurringRules: List<RecurringRuleEntity> = emptyList(),
+    val categoryBudgets: List<CategoryBudgetEntity> = emptyList()
 ) {
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
     }
 }
 
@@ -124,6 +126,17 @@ object BackupSerializer {
             )
         }
         root.put("recurringRules", recurringArray)
+
+        val budgetsArray = JSONArray()
+        for (b in payload.categoryBudgets) {
+            budgetsArray.put(
+                JSONObject().apply {
+                    put("categoryId", b.categoryId)
+                    put("limitPaise", b.limitPaise)
+                }
+            )
+        }
+        root.put("categoryBudgets", budgetsArray)
 
         return root.toString(2)
     }
@@ -308,6 +321,23 @@ object BackupSerializer {
             }
         }
 
+        val categoryBudgets = ArrayList<CategoryBudgetEntity>()
+        val seenBudgetCats = HashSet<String>()
+        val budgetsArray = root.optJSONArray("categoryBudgets")
+        if (budgetsArray != null) {
+            for (i in 0 until budgetsArray.length()) {
+                val obj = budgetsArray.getJSONObject(i)
+                val cat = CategoryId.fromId(obj.getString("categoryId"))
+                val limit = obj.getLong("limitPaise")
+                require(limit in 1L..MoneyFormatter.MAX_MINOR_UNITS) {
+                    "Invalid category budget limit in backup"
+                }
+                if (seenBudgetCats.add(cat.id)) {
+                    categoryBudgets.add(CategoryBudgetEntity(categoryId = cat.id, limitPaise = limit))
+                }
+            }
+        }
+
         BackupPayload(
             version = version,
             exportedAtMillis = exportedAtMillis,
@@ -319,7 +349,8 @@ object BackupSerializer {
             people = people,
             ious = ious,
             iouPayments = payments,
-            recurringRules = recurringRules
+            recurringRules = recurringRules,
+            categoryBudgets = categoryBudgets
         )
     }
 }

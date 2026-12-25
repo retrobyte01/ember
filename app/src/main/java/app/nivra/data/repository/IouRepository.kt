@@ -16,20 +16,23 @@ import app.nivra.domain.model.IouWithDetails
 import app.nivra.domain.model.Person
 import app.nivra.domain.usecase.ComputeIouStatusUseCase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 class IouRepository(
     private val database: NivraDatabase,
     private val iouDao: IouDao,
     private val personDao: PersonDao,
-    private val computeIouStatus: ComputeIouStatusUseCase = ComputeIouStatusUseCase()
+    private val computeIouStatus: ComputeIouStatusUseCase = ComputeIouStatusUseCase(),
+    private val clockTick: Flow<Long> = flowOf(0L)
 ) {
     fun observePeople(): Flow<List<Person>> =
         personDao.observeAll().map { list -> list.map { it.toDomain() } }
 
-    fun observeIous(todayEpochDay: Long = DateUtils.todayEpochDay()): Flow<List<IouWithDetails>> =
-        iouDao.observeAllWithRelations().map { rows ->
-            val today = DateUtils.todayEpochDay().coerceAtLeast(todayEpochDay)
+    fun observeIous(todayEpochDay: Long? = null): Flow<List<IouWithDetails>> =
+        combine(iouDao.observeAllWithRelations(), clockTick) { rows, _ ->
+            val today = todayEpochDay ?: DateUtils.todayEpochDay()
             rows.map { row ->
                 computeIouStatus.buildDetails(
                     iou = row.iou.toDomain(),
@@ -71,6 +74,46 @@ class IouRepository(
             externalRef = externalRef
         )
         iouDao.insertIou(IouEntity.fromDomain(iou))
+    }
+
+    suspend fun updateIou(
+        iouId: Long,
+        personName: String,
+        direction: IouDirection,
+        amountPaise: Long,
+        reason: String,
+        createdEpochDay: Long,
+        dueEpochDay: Long?,
+        note: String
+    ): Result<Unit> = runCatching {
+        database.withTransaction {
+            val existingRow = iouDao.getWithRelationsById(iouId) ?: error("IOU not found")
+            val paidSoFar = iouDao.sumPaymentsForIou(iouId)
+            require(amountPaise >= paidSoFar) {
+                "Amount cannot be less than already paid"
+            }
+            val cleanName = personName.trim()
+            val normalized = PersonEntity.normalize(cleanName)
+            val existingPerson = personDao.findByNormalizedName(normalized)
+            val personId = if (existingPerson != null) {
+                existingPerson.id
+            } else {
+                val inserted = personDao.insertIgnore(PersonEntity.create(cleanName))
+                if (inserted > 0L) inserted
+                else checkNotNull(personDao.findByNormalizedName(normalized)).id
+            }
+            iouDao.updateIou(
+                existingRow.iou.copy(
+                    personId = personId,
+                    direction = direction.id,
+                    originalAmountPaise = amountPaise,
+                    reason = reason.trim(),
+                    createdEpochDay = createdEpochDay,
+                    dueEpochDay = dueEpochDay,
+                    note = note.trim()
+                )
+            )
+        }
     }
 
     suspend fun ensureExternalRef(iouId: Long): String = database.withTransaction {

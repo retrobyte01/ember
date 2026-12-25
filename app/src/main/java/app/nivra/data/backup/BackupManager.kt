@@ -3,12 +3,18 @@ package app.nivra.data.backup
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
+import app.nivra.core.date.DateUtils
+import app.nivra.core.export.StatementPdfExporter
 import app.nivra.data.local.NivraDatabase
 import app.nivra.data.prefs.UserPreferencesRepository
+import app.nivra.domain.usecase.CalculateAnalyticsUseCase
+import app.nivra.domain.usecase.CalculateBalanceUseCase
+import app.nivra.domain.usecase.ComputeIouStatusUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.time.YearMonth
 
 class BackupManager(
     private val context: Context,
@@ -33,11 +39,14 @@ class BackupManager(
                     people = database.personDao().getAllSnapshot(),
                     ious = database.iouDao().getAllIousSnapshot(),
                     iouPayments = database.iouDao().getAllPaymentsSnapshot(),
-                    recurringRules = database.recurringRuleDao().getAllSnapshot()
+                    recurringRules = database.recurringRuleDao().getAllSnapshot(),
+                    categoryBudgets = database.categoryBudgetDao().getAllSnapshot()
                 )
             }
             val json = BackupSerializer.encode(payload)
-            context.contentResolver.openOutputStream(uri)?.use { out ->
+            val stream = context.contentResolver.openOutputStream(uri, "wt")
+                ?: context.contentResolver.openOutputStream(uri)
+            stream?.use { out ->
                 out.write(json.toByteArray(Charsets.UTF_8))
                 out.flush()
             } ?: error("Could not open backup destination")
@@ -50,11 +59,60 @@ class BackupManager(
             val prefs = prefsRepository.preferences.first()
             val txs = database.transactionDao().getAllSnapshot()
             val csv = BackupSerializer.encodeTransactionsCsv(txs, prefs.selectedCurrency)
-            context.contentResolver.openOutputStream(uri)?.use { out ->
+            val stream = context.contentResolver.openOutputStream(uri, "wt")
+                ?: context.contentResolver.openOutputStream(uri)
+            stream?.use { out ->
                 out.write(csv.toByteArray(Charsets.UTF_8))
                 out.flush()
             } ?: error("Could not open CSV destination")
             txs.size
+        }
+    }
+
+    suspend fun exportPdfStatementToUri(uri: Uri, month: YearMonth): Result<Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            val prefs = prefsRepository.preferences.first()
+            val computeStatus = ComputeIouStatusUseCase()
+            val todayEpoch = DateUtils.todayEpochDay()
+            val snapshot = database.withTransaction {
+                val txEntities = database.transactionDao().getAllSnapshot()
+                val iouRows = database.iouDao().getAllIousWithRelationsSnapshot()
+                Triple(
+                    txEntities.map { it.toDomain() },
+                    iouRows.map { row ->
+                        computeStatus.buildDetails(
+                            iou = row.iou.toDomain(),
+                            person = row.person.toDomain(),
+                            payments = row.payments.map { it.toDomain() },
+                            todayEpochDay = todayEpoch
+                        )
+                    },
+                    prefs
+                )
+            }
+            val (txs, ious, userPrefs) = snapshot
+            val balance = CalculateBalanceUseCase()(
+                openingBalancePaise = userPrefs.openingBalancePaise,
+                transactions = txs,
+                ious = ious,
+                yearMonth = month
+            )
+            val analytics = CalculateAnalyticsUseCase()(txs, month)
+            val stream = context.contentResolver.openOutputStream(uri, "wt")
+                ?: context.contentResolver.openOutputStream(uri)
+            stream?.use { out ->
+                StatementPdfExporter.writeMonthlyStatement(
+                    output = out,
+                    month = month,
+                    currency = userPrefs.selectedCurrency,
+                    availableBalancePaise = balance.availableBalancePaise,
+                    analytics = analytics,
+                    transactions = txs,
+                    activeIous = ious,
+                    accountHolder = userPrefs.displayName
+                )
+            } ?: error("Could not open PDF destination")
+            analytics.transactionCount
         }
     }
 
@@ -85,12 +143,14 @@ class BackupManager(
                 database.personDao().deleteAll()
                 database.transactionDao().deleteAll()
                 database.recurringRuleDao().deleteAll()
+                database.categoryBudgetDao().deleteAll()
 
                 database.transactionDao().insertAll(payload.transactions)
                 database.personDao().insertAll(payload.people)
                 database.iouDao().insertAllIous(payload.ious)
                 database.iouDao().insertAllPayments(payload.iouPayments)
                 database.recurringRuleDao().insertAll(payload.recurringRules)
+                database.categoryBudgetDao().insertAll(payload.categoryBudgets)
             }
             prefsRepository.applyBackupPreferences(
                 openingBalancePaise = payload.openingBalancePaise,
