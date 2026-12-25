@@ -1,5 +1,6 @@
 package app.nivra.core.qr
 
+import app.nivra.core.money.MoneyFormatter
 import app.nivra.domain.model.IouDirection
 import org.json.JSONObject
 import java.util.UUID
@@ -15,7 +16,6 @@ sealed class QrPayload {
         val senderName: String,
         val note: String
     ) : QrPayload() {
-        /** Direction from the scanner's point of view (always inverted). */
         val receiverDirection: IouDirection
             get() = if (senderDirection == IouDirection.THEY_OWE_ME) {
                 IouDirection.I_OWE_THEM
@@ -71,38 +71,41 @@ object IouQrCodec {
         }.toString()
 
     fun decode(raw: String): Result<QrPayload> = runCatching {
+        require(raw.length <= 2048) { "QR payload too large" }
         val obj = JSONObject(raw.trim())
         require(obj.optString("app") == APP_ID) { "Not a Nivra QR code" }
         val version = obj.optInt("v", -1)
         require(version == VERSION) { "Unsupported Nivra QR version" }
-        val ref = obj.getString("ref").trim()
+        val ref = obj.getString("ref").trim().take(48)
         require(ref.isNotEmpty()) { "Missing IOU reference" }
         val amt = obj.getLong("amt")
-        require(amt > 0L) { "Amount must be greater than zero" }
+        require(amt in 1L..MoneyFormatter.MAX_MINOR_UNITS) { "Invalid amount in QR" }
 
         when (obj.getString("t")) {
             TYPE_IOU -> {
+                val day = obj.getLong("day")
                 val due = if (obj.isNull("due")) null else obj.getLong("due")
+                if (due != null) require(due >= day) { "Invalid due date in QR" }
                 QrPayload.NewIouRequest(
                     ref = ref,
                     senderDirection = IouDirection.fromId(obj.getString("dir")),
                     amountPaise = amt,
-                    reason = obj.getString("rsn").trim().ifEmpty { "Shared IOU" },
-                    createdEpochDay = obj.getLong("day"),
+                    reason = obj.getString("rsn").trim().take(100).ifEmpty { "Shared IOU" },
+                    createdEpochDay = day,
                     dueEpochDay = due,
-                    senderName = obj.optString("by", "").trim().ifEmpty { "Nivra user" },
-                    note = obj.optString("note", "").trim()
+                    senderName = obj.optString("by", "").trim().take(60).ifEmpty { "Nivra user" },
+                    note = obj.optString("note", "").trim().take(150)
                 )
             }
             TYPE_PAY -> {
-                val nonce = obj.getString("nonce").trim()
+                val nonce = obj.getString("nonce").trim().take(48)
                 require(nonce.isNotEmpty()) { "Missing payment nonce" }
                 QrPayload.PaymentRequest(
                     ref = ref,
                     amountPaise = amt,
                     nonce = nonce,
-                    senderName = obj.optString("by", "").trim().ifEmpty { "Nivra user" },
-                    note = obj.optString("note", "").trim()
+                    senderName = obj.optString("by", "").trim().take(60).ifEmpty { "Nivra user" },
+                    note = obj.optString("note", "").trim().take(120)
                 )
             }
             else -> error("Unknown Nivra QR type")

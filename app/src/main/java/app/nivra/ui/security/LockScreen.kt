@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +60,11 @@ fun LockScreen(
     storedPinSalt: String,
     allowBiometricWithPin: Boolean,
     canUseBiometric: Boolean,
+    persistedFailedAttempts: Int,
+    persistedLockoutUntilMillis: Long,
+    title: String = "Nivra is locked",
+    onRecordFailedPin: suspend () -> Pair<Int, Long>,
+    onClearLockout: suspend () -> Unit,
     onRequestBiometric: () -> Unit,
     onUnlocked: () -> Unit
 ) {
@@ -70,14 +74,12 @@ fun LockScreen(
 
     var input by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
-    var failedAttempts by remember { mutableIntStateOf(0) }
-    var lockoutUntilMillis by remember { mutableLongStateOf(0L) }
     var remainingLockoutSec by remember { mutableIntStateOf(0) }
     val shakeOffset = remember { Animatable(0f) }
 
-    LaunchedEffect(lockoutUntilMillis) {
-        while (lockoutUntilMillis > System.currentTimeMillis()) {
-            remainingLockoutSec = ((lockoutUntilMillis - System.currentTimeMillis()) / 1000L).toInt() + 1
+    LaunchedEffect(persistedLockoutUntilMillis) {
+        while (persistedLockoutUntilMillis > System.currentTimeMillis()) {
+            remainingLockoutSec = ((persistedLockoutUntilMillis - System.currentTimeMillis()) / 1000L).toInt() + 1
             delay(400)
         }
         remainingLockoutSec = 0
@@ -92,16 +94,14 @@ fun LockScreen(
     }
 
     fun triggerWrongPin() {
-        failedAttempts++
         input = ""
-        if (failedAttempts >= 5) {
-            lockoutUntilMillis = System.currentTimeMillis() + 30_000L
-            errorMsg = "Too many attempts. Wait 30 seconds."
-            failedAttempts = 0
-        } else {
-            errorMsg = "Incorrect PIN"
-        }
         scope.launch {
+            val (attempts, until) = onRecordFailedPin()
+            errorMsg = if (until > System.currentTimeMillis()) {
+                "Too many attempts. Wait 30 seconds."
+            } else {
+                "Incorrect PIN (${5 - attempts} tries left)"
+            }
             listOf(-18f, 18f, -12f, 12f, -6f, 0f).forEach { target ->
                 shakeOffset.animateTo(target, tween(45))
             }
@@ -113,7 +113,10 @@ fun LockScreen(
         val ok = PinHasher.verifyPin(input, storedPinHash, storedPinSalt)
         if (ok) {
             errorMsg = null
-            onUnlocked()
+            scope.launch {
+                onClearLockout()
+                onUnlocked()
+            }
         } else {
             triggerWrongPin()
         }
@@ -133,7 +136,7 @@ fun LockScreen(
             NivraLogoMark(size = 54.dp)
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "Nivra is locked",
+                text = title,
                 fontFamily = InterFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp,
@@ -178,7 +181,6 @@ fun LockScreen(
             } else {
                 Spacer(Modifier.height(28.dp))
 
-                // PIN Dots (supports 4 to 6 digits smoothly)
                 Row(
                     modifier = Modifier.offset { IntOffset(shakeOffset.value.roundToInt(), 0) },
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -202,6 +204,7 @@ fun LockScreen(
                     text = when {
                         remainingLockoutSec > 0 -> "Locked · try again in ${remainingLockoutSec}s"
                         errorMsg != null -> errorMsg!!
+                        persistedFailedAttempts > 0 -> "${5 - persistedFailedAttempts} attempts remaining"
                         else -> "4–6 digits"
                     },
                     fontFamily = if (spec.isExpressive) InterFont else JetBrainsMonoFont,
@@ -211,7 +214,6 @@ fun LockScreen(
 
                 Spacer(Modifier.weight(0.6f))
 
-                // Tactile Numeric Keypad
                 val rows = listOf(
                     listOf("1", "2", "3"),
                     listOf("4", "5", "6"),

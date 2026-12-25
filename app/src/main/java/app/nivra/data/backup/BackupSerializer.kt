@@ -1,12 +1,16 @@
 package app.nivra.data.backup
 
+import app.nivra.core.date.DateUtils
+import app.nivra.core.money.MoneyFormatter
 import app.nivra.data.local.entity.IouEntity
 import app.nivra.data.local.entity.IouPaymentEntity
 import app.nivra.data.local.entity.PersonEntity
+import app.nivra.data.local.entity.RecurringRuleEntity
 import app.nivra.data.local.entity.TransactionEntity
 import app.nivra.domain.model.AppCurrency
 import app.nivra.domain.model.CategoryId
 import app.nivra.domain.model.IouDirection
+import app.nivra.domain.model.RecurringFrequency
 import app.nivra.domain.model.TransactionType
 import org.json.JSONArray
 import org.json.JSONObject
@@ -16,13 +20,16 @@ data class BackupPayload(
     val exportedAtMillis: Long,
     val openingBalancePaise: Long,
     val currency: AppCurrency,
+    val monthlyBudgetPaise: Long = 0L,
+    val displayName: String = "",
     val transactions: List<TransactionEntity>,
     val people: List<PersonEntity>,
     val ious: List<IouEntity>,
-    val iouPayments: List<IouPaymentEntity>
+    val iouPayments: List<IouPaymentEntity>,
+    val recurringRules: List<RecurringRuleEntity> = emptyList()
 ) {
     companion object {
-        const val CURRENT_VERSION = 1
+        const val CURRENT_VERSION = 2
     }
 }
 
@@ -35,6 +42,8 @@ object BackupSerializer {
         root.put("exportedAtMillis", payload.exportedAtMillis)
         root.put("openingBalancePaise", payload.openingBalancePaise)
         root.put("currencyCode", payload.currency.code)
+        root.put("monthlyBudgetPaise", payload.monthlyBudgetPaise)
+        if (payload.displayName.isNotBlank()) root.put("displayName", payload.displayName)
 
         val txArray = JSONArray()
         for (tx in payload.transactions) {
@@ -99,7 +108,51 @@ object BackupSerializer {
         }
         root.put("iouPayments", paymentsArray)
 
+        val recurringArray = JSONArray()
+        for (rule in payload.recurringRules) {
+            recurringArray.put(
+                JSONObject().apply {
+                    put("id", rule.id)
+                    put("type", rule.type)
+                    put("amountPaise", rule.amountPaise)
+                    put("categoryId", rule.categoryId)
+                    put("note", rule.note)
+                    put("frequency", rule.frequency)
+                    put("nextDueEpochDay", rule.nextDueEpochDay)
+                    put("active", rule.active)
+                }
+            )
+        }
+        root.put("recurringRules", recurringArray)
+
         return root.toString(2)
+    }
+
+    fun encodeTransactionsCsv(transactions: List<TransactionEntity>, currency: AppCurrency): String {
+        val sb = StringBuilder()
+        sb.append("Date,Type,Category,Amount,Currency,Note\n")
+        for (tx in transactions) {
+            val dateStr = DateUtils.formatFullDateTime(tx.timestampMillis)
+            val cat = CategoryId.fromId(tx.categoryId).label
+            val amt = MoneyFormatter.toEditableAmount(tx.amountPaise)
+            sb.append(csvCell(dateStr)).append(',')
+                .append(csvCell(tx.type)).append(',')
+                .append(csvCell(cat)).append(',')
+                .append(csvCell(amt)).append(',')
+                .append(csvCell(currency.code)).append(',')
+                .append(csvCell(tx.note)).append('\n')
+        }
+        return sb.toString()
+    }
+
+    /** Neutralizes spreadsheet formula injection (=, +, -, @, tab, CR) and quotes safely. */
+    private fun csvCell(raw: String): String {
+        val safe = if (raw.isNotEmpty() && raw[0] in charArrayOf('=', '+', '-', '@', '\t', '\r')) {
+            "'$raw"
+        } else {
+            raw
+        }
+        return "\"${safe.replace("\"", "\"\"")}\""
     }
 
     fun decode(json: String): Result<BackupPayload> = runCatching {
@@ -114,16 +167,23 @@ object BackupSerializer {
 
         val exportedAtMillis = root.optLong("exportedAtMillis", 0L)
         val openingBalancePaise = root.getLong("openingBalancePaise")
-        require(openingBalancePaise >= 0L) { "Invalid opening balance in backup" }
+        require(openingBalancePaise in 0L..MoneyFormatter.MAX_MINOR_UNITS) {
+            "Invalid opening balance in backup"
+        }
 
         val currency = AppCurrency.fromCode(root.optString("currencyCode", "INR"))
+        val monthlyBudget = root.optLong("monthlyBudgetPaise", 0L)
+            .coerceIn(0L, MoneyFormatter.MAX_MINOR_UNITS)
+        val displayName = root.optString("displayName", "").trim().take(40)
 
         val transactions = ArrayList<TransactionEntity>()
         val txArray = root.getJSONArray("transactions")
         for (i in 0 until txArray.length()) {
             val obj = txArray.getJSONObject(i)
             val amount = obj.getLong("amountPaise")
-            require(amount > 0L) { "Invalid transaction amount in backup" }
+            require(amount in 1L..MoneyFormatter.MAX_MINOR_UNITS) {
+                "Invalid transaction amount in backup"
+            }
             transactions.add(
                 TransactionEntity(
                     id = obj.getLong("id"),
@@ -131,23 +191,26 @@ object BackupSerializer {
                     amountPaise = amount,
                     categoryId = CategoryId.fromId(obj.getString("categoryId")).id,
                     timestampMillis = obj.getLong("timestampMillis"),
-                    note = obj.optString("note", ""),
+                    note = obj.optString("note", "").trim().take(150),
                     createdAtMillis = obj.optLong("createdAtMillis", obj.getLong("timestampMillis"))
                 )
             )
         }
 
         val people = ArrayList<PersonEntity>()
+        val seenNormalized = HashSet<String>()
         val peopleArray = root.getJSONArray("people")
         for (i in 0 until peopleArray.length()) {
             val obj = peopleArray.getJSONObject(i)
-            val name = obj.getString("name").trim()
+            val name = obj.getString("name").trim().take(60)
             require(name.isNotEmpty()) { "Invalid person name in backup" }
+            val norm = PersonEntity.normalize(name)
+            require(seenNormalized.add(norm)) { "Duplicate person entry in backup: $name" }
             people.add(
                 PersonEntity(
                     id = obj.getLong("id"),
                     name = name,
-                    nameNormalized = PersonEntity.normalize(name),
+                    nameNormalized = norm,
                     createdAtMillis = obj.optLong("createdAtMillis", 0L)
                 )
             )
@@ -155,49 +218,94 @@ object BackupSerializer {
         val personIds = people.map { it.id }.toSet()
 
         val ious = ArrayList<IouEntity>()
+        val seenRefs = HashSet<String>()
+        val iouOriginalById = HashMap<Long, Long>()
         val iousArray = root.getJSONArray("ious")
         for (i in 0 until iousArray.length()) {
             val obj = iousArray.getJSONObject(i)
             val personId = obj.getLong("personId")
             require(personId in personIds) { "IOU references missing person" }
             val orig = obj.getLong("originalAmountPaise")
-            require(orig > 0L) { "Invalid IOU amount in backup" }
+            require(orig in 1L..MoneyFormatter.MAX_MINOR_UNITS) { "Invalid IOU amount in backup" }
+            val createdDay = obj.getLong("createdEpochDay")
             val due = if (obj.isNull("dueEpochDay")) null else obj.getLong("dueEpochDay")
+            if (due != null) require(due >= createdDay) { "IOU due date before created date" }
+            val extRef = if (obj.has("externalRef") && !obj.isNull("externalRef")) {
+                obj.optString("externalRef").trim().take(48).ifBlank { null }
+            } else null
+            if (extRef != null) require(seenRefs.add(extRef)) { "Duplicate IOU ref in backup" }
+
+            val id = obj.getLong("id")
+            iouOriginalById[id] = orig
             ious.add(
                 IouEntity(
-                    id = obj.getLong("id"),
+                    id = id,
                     personId = personId,
                     direction = IouDirection.fromId(obj.getString("direction")).id,
                     originalAmountPaise = orig,
-                    reason = obj.getString("reason"),
-                    createdEpochDay = obj.getLong("createdEpochDay"),
+                    reason = obj.getString("reason").trim().take(100).ifEmpty { "IOU" },
+                    createdEpochDay = createdDay,
                     dueEpochDay = due,
-                    note = obj.optString("note", ""),
+                    note = obj.optString("note", "").trim().take(150),
                     createdAtMillis = obj.optLong("createdAtMillis", 0L),
-                    externalRef = if (obj.has("externalRef") && !obj.isNull("externalRef")) obj.optString("externalRef").ifBlank { null } else null
+                    externalRef = extRef
                 )
             )
         }
-        val iouIds = ious.map { it.id }.toSet()
 
         val payments = ArrayList<IouPaymentEntity>()
+        val paidSumByIou = HashMap<Long, Long>()
+        val seenNonces = HashSet<String>()
         val paymentsArray = root.getJSONArray("iouPayments")
         for (i in 0 until paymentsArray.length()) {
             val obj = paymentsArray.getJSONObject(i)
             val iouId = obj.getLong("iouId")
-            require(iouId in iouIds) { "Payment references missing IOU" }
+            val maxAllowed = iouOriginalById[iouId] ?: error("Payment references missing IOU")
             val amount = obj.getLong("amountPaise")
-            require(amount > 0L) { "Invalid payment amount in backup" }
+            require(amount in 1L..maxAllowed) { "Invalid payment amount in backup" }
+            val newTotal = (paidSumByIou[iouId] ?: 0L) + amount
+            require(newTotal <= maxAllowed) { "Backup payments exceed IOU amount" }
+            paidSumByIou[iouId] = newTotal
+
+            val nonce = if (obj.has("nonce") && !obj.isNull("nonce")) {
+                obj.optString("nonce").trim().take(48).ifBlank { null }
+            } else null
+            if (nonce != null) require(seenNonces.add(nonce)) { "Duplicate payment nonce in backup" }
+
             payments.add(
                 IouPaymentEntity(
                     id = obj.getLong("id"),
                     iouId = iouId,
                     amountPaise = amount,
                     paidAtMillis = obj.getLong("paidAtMillis"),
-                    note = obj.optString("note", ""),
-                    nonce = if (obj.has("nonce") && !obj.isNull("nonce")) obj.optString("nonce").ifBlank { null } else null
+                    note = obj.optString("note", "").trim().take(120),
+                    nonce = nonce
                 )
             )
+        }
+
+        val recurringRules = ArrayList<RecurringRuleEntity>()
+        val rulesArray = root.optJSONArray("recurringRules")
+        if (rulesArray != null) {
+            for (i in 0 until rulesArray.length()) {
+                val obj = rulesArray.getJSONObject(i)
+                val amount = obj.getLong("amountPaise")
+                require(amount in 1L..MoneyFormatter.MAX_MINOR_UNITS) {
+                    "Invalid recurring amount in backup"
+                }
+                recurringRules.add(
+                    RecurringRuleEntity(
+                        id = obj.getLong("id"),
+                        type = TransactionType.fromId(obj.getString("type")).id,
+                        amountPaise = amount,
+                        categoryId = CategoryId.fromId(obj.getString("categoryId")).id,
+                        note = obj.optString("note", "").trim().take(120),
+                        frequency = RecurringFrequency.fromId(obj.optString("frequency", "MONTHLY")).id,
+                        nextDueEpochDay = obj.getLong("nextDueEpochDay"),
+                        active = obj.optBoolean("active", true)
+                    )
+                )
+            }
         }
 
         BackupPayload(
@@ -205,10 +313,13 @@ object BackupSerializer {
             exportedAtMillis = exportedAtMillis,
             openingBalancePaise = openingBalancePaise,
             currency = currency,
+            monthlyBudgetPaise = monthlyBudget,
+            displayName = displayName,
             transactions = transactions,
             people = people,
             ious = ious,
-            iouPayments = payments
+            iouPayments = payments,
+            recurringRules = recurringRules
         )
     }
 }

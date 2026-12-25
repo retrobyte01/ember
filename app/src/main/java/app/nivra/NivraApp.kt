@@ -5,6 +5,7 @@ import app.nivra.data.backup.BackupManager
 import app.nivra.data.local.NivraDatabase
 import app.nivra.data.prefs.UserPreferencesRepository
 import app.nivra.data.repository.IouRepository
+import app.nivra.data.repository.RecurringRepository
 import app.nivra.data.repository.TransactionRepository
 import app.nivra.domain.usecase.CalculateAnalyticsUseCase
 import app.nivra.domain.usecase.CalculateBalanceUseCase
@@ -26,6 +27,9 @@ class AppContainer(app: Application) {
     }
     val iouRepository: IouRepository by lazy {
         IouRepository(database, database.iouDao(), database.personDao(), computeIouStatus)
+    }
+    val recurringRepository: RecurringRepository by lazy {
+        RecurringRepository(database, database.recurringRuleDao(), database.transactionDao())
     }
 }
 

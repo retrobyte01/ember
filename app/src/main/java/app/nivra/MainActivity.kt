@@ -2,6 +2,7 @@ package app.nivra
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.nivra.core.security.BiometricAvailability
 import app.nivra.core.security.BiometricHelper
@@ -26,12 +28,14 @@ import app.nivra.ui.onboarding.OnboardingViewModel
 import app.nivra.ui.security.LockScreen
 import app.nivra.ui.theme.Nivra
 import app.nivra.ui.theme.NivraTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
 
     private var isUnlocked by mutableStateOf(false)
-    private var suppressNextLock by mutableStateOf(false)
+    private var suppressLockUntilMillis = 0L
     private var lastStoppedAtMillis = 0L
+    private var pendingSensitiveAction: (() -> Unit)? by mutableStateOf(null)
 
     override fun onStop() {
         super.onStop()
@@ -40,14 +44,23 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        val now = System.currentTimeMillis()
         if (lastStoppedAtMillis > 0L) {
-            val awayMs = System.currentTimeMillis() - lastStoppedAtMillis
-            if (suppressNextLock) {
-                suppressNextLock = false
-            } else if (awayMs > 1_500L) {
+            if (now <= suppressLockUntilMillis) {
+                suppressLockUntilMillis = 0L
+            } else if (now - lastStoppedAtMillis > 500L) {
                 isUnlocked = false
             }
         }
+        val app = application as NivraApp
+        lifecycleScope.launch {
+            app.container.recurringRepository.processDueRules()
+        }
+    }
+
+    private fun armShortLockSuppression() {
+        // Short 15-second window strictly for OS pickers/prompts; resets immediately on return
+        suppressLockUntilMillis = System.currentTimeMillis() + 15_000L
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,9 +76,18 @@ class MainActivity : FragmentActivity() {
             val prefs by container.preferencesRepository.preferences.collectAsState(initial = null)
             val currentPrefs = prefs ?: UserPreferences()
 
+            LaunchedEffect(currentPrefs.flagSecureEnabled) {
+                if (currentPrefs.flagSecureEnabled) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
             NivraTheme(
                 theme = currentPrefs.selectedTheme,
-                currency = currentPrefs.selectedCurrency
+                currency = currentPrefs.selectedCurrency,
+                hideBalances = currentPrefs.hideBalances
             ) {
                 val isLight = Nivra.spec.isLightAppearance
                 LaunchedEffect(isLight) {
@@ -79,7 +101,7 @@ class MainActivity : FragmentActivity() {
 
                 val lockActive = currentPrefs.onboardingCompleted &&
                     currentPrefs.appLockMode != AppLockMode.OFF &&
-                    !isUnlocked
+                    (!isUnlocked || pendingSensitiveAction != null)
 
                 when {
                     prefs == null -> {
@@ -97,34 +119,64 @@ class MainActivity : FragmentActivity() {
                     lockActive -> {
                         val canStrongBio = BiometricHelper.checkStrongBiometricAvailability(this) ==
                             BiometricAvailability.AVAILABLE
+                        val isSensitiveConfirm = pendingSensitiveAction != null
                         LockScreen(
                             mode = currentPrefs.appLockMode,
                             storedPinHash = currentPrefs.pinHash,
                             storedPinSalt = currentPrefs.pinSalt,
                             allowBiometricWithPin = currentPrefs.allowBiometricWithPin,
                             canUseBiometric = canStrongBio,
+                            persistedFailedAttempts = currentPrefs.failedPinAttempts,
+                            persistedLockoutUntilMillis = currentPrefs.pinLockoutUntilMillis,
+                            title = if (isSensitiveConfirm) "Verify identity" else "Nivra is locked",
+                            onRecordFailedPin = {
+                                container.preferencesRepository.recordFailedPinAttempt(System.currentTimeMillis())
+                            },
+                            onClearLockout = {
+                                container.preferencesRepository.clearPinLockout()
+                            },
                             onRequestBiometric = {
-                                suppressNextLock = true
+                                armShortLockSuppression()
                                 BiometricHelper.authenticate(
                                     activity = this,
-                                    title = "Unlock Nivra",
+                                    title = if (isSensitiveConfirm) "Confirm identity" else "Unlock Nivra",
                                     subtitle = "Confirm your identity to continue",
                                     allowDeviceCredential = currentPrefs.appLockMode == AppLockMode.DEVICE_CREDENTIAL,
                                     onSuccess = {
-                                        suppressNextLock = false
+                                        suppressLockUntilMillis = 0L
                                         isUnlocked = true
+                                        val action = pendingSensitiveAction
+                                        pendingSensitiveAction = null
+                                        action?.invoke()
                                     },
-                                    onError = { suppressNextLock = false },
-                                    onCancelled = { suppressNextLock = false }
+                                    onError = { suppressLockUntilMillis = 0L },
+                                    onCancelled = {
+                                        suppressLockUntilMillis = 0L
+                                        if (isSensitiveConfirm && currentPrefs.appLockMode == AppLockMode.DEVICE_CREDENTIAL) {
+                                            pendingSensitiveAction = null
+                                        }
+                                    }
                                 )
                             },
-                            onUnlocked = { isUnlocked = true }
+                            onUnlocked = {
+                                isUnlocked = true
+                                val action = pendingSensitiveAction
+                                pendingSensitiveAction = null
+                                action?.invoke()
+                            }
                         )
                     }
                     else -> {
                         NivraMainShell(
                             container = container,
-                            onSuppressAutoLock = { suppressNextLock = true }
+                            onSuppressAutoLock = { armShortLockSuppression() },
+                            onRequireAuth = { action ->
+                                if (currentPrefs.appLockMode == AppLockMode.OFF) {
+                                    action()
+                                } else {
+                                    pendingSensitiveAction = action
+                                }
+                            }
                         )
                     }
                 }
