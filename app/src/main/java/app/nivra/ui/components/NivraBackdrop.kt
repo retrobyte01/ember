@@ -17,61 +17,83 @@ fun NivraBackdrop(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val colors = Nivra.colors
-    val useGlass = Nivra.spec.useGlassBackdrop
+    val spec = Nivra.spec
+    val colors = spec.colors
+    val isLight = spec.isLightAppearance
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        if (useGlass) {
+        if (spec.useGlassBackdrop) {
+            // Luminous iOS 26 style aurora bokeh mesh so real Haze blur catches rich color shifts
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
+                val baseTop = if (isLight) Color(0xFFF3F6FB) else Color(0xFF0A0C14)
+                val baseMid = if (isLight) Color(0xFFEAEEF6) else Color(0xFF07080D)
+                val baseBot = if (isLight) Color(0xFFF1F4F9) else Color(0xFF0B0D15)
+
                 drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF0A142C),
-                            Color(0xFF070B18),
-                            Color(0xFF0B1024)
-                        )
-                    )
+                    brush = Brush.verticalGradient(listOf(baseTop, baseMid, baseBot))
                 )
+
+                // Top-left sky / cobalt bokeh orb
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            colors.glassGlowA.copy(alpha = 0.65f),
+                            colors.glassGlowA.copy(alpha = if (isLight) 0.58f else 0.72f),
                             Color.Transparent
                         ),
-                        center = Offset(w * 0.15f, h * 0.14f),
+                        center = Offset(w * 0.12f, h * 0.10f),
                         radius = w * 0.85f
                     ),
                     radius = w * 0.85f,
-                    center = Offset(w * 0.15f, h * 0.14f)
+                    center = Offset(w * 0.12f, h * 0.10f)
                 )
+
+                // Mid-right orchid / violet bokeh orb
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            colors.glassGlowB.copy(alpha = 0.55f),
+                            colors.glassGlowB.copy(alpha = if (isLight) 0.52f else 0.65f),
                             Color.Transparent
                         ),
-                        center = Offset(w * 0.92f, h * 0.55f),
+                        center = Offset(w * 0.92f, h * 0.42f),
                         radius = w * 0.78f
                     ),
                     radius = w * 0.78f,
-                    center = Offset(w * 0.92f, h * 0.55f)
+                    center = Offset(w * 0.92f, h * 0.42f)
                 )
+
+                // Lower-left mint / teal bokeh orb behind the floating capsule tab bar
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            colors.primary.copy(alpha = 0.16f),
+                            colors.glassGlowC.copy(alpha = if (isLight) 0.54f else 0.58f),
                             Color.Transparent
                         ),
-                        center = Offset(w * 0.3f, h * 0.92f),
-                        radius = w * 0.7f
+                        center = Offset(w * 0.22f, h * 0.88f),
+                        radius = w * 0.82f
                     ),
-                    radius = w * 0.7f,
-                    center = Offset(w * 0.3f, h * 0.92f)
+                    radius = w * 0.82f,
+                    center = Offset(w * 0.22f, h * 0.88f)
+                )
+
+                // Bottom-right warm/blue counterbalance orb for floating capsule refraction
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            (if (isLight) Color(0xFFFFD6BD) else Color(0xFF283E91))
+                                .copy(alpha = if (isLight) 0.48f else 0.42f),
+                            Color.Transparent
+                        ),
+                        center = Offset(w * 0.85f, h * 0.92f),
+                        radius = w * 0.65f
+                    ),
+                    radius = w * 0.65f,
+                    center = Offset(w * 0.85f, h * 0.92f)
                 )
             }
         }

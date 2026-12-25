@@ -84,7 +84,7 @@ fun AddIouSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (spec.useGlassBackdrop) Color(0xF010182C) else colors.chromeBackground,
+        containerColor = if (spec.useGlassBackdrop) colors.surfaceElevated.copy(alpha = 0.94f) else colors.chromeBackground,
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {

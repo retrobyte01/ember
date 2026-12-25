@@ -1,6 +1,8 @@
 package app.nivra.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +29,7 @@ import app.nivra.ui.icons.NivraIcon
 import app.nivra.ui.icons.NivraIconKind
 import app.nivra.ui.icons.NivraWordmark
 import app.nivra.ui.theme.Nivra
+import app.nivra.ui.theme.liquidGlassRimBrush
 
 @Composable
 fun NivraTopBar(
@@ -35,11 +39,14 @@ fun NivraTopBar(
 ) {
     val colors = Nivra.colors
     val spec = Nivra.spec
+
     val barBg = when {
-        spec.useGlassBackdrop -> colors.background.copy(alpha = 0.55f)
+        spec.useGlassBackdrop && spec.isLightAppearance -> Color.White.copy(alpha = 0.62f)
+        spec.useGlassBackdrop -> Color(0xFF13151C).copy(alpha = 0.56f)
         spec.isExpressive -> colors.background
         else -> colors.chromeBackground
     }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -49,7 +56,7 @@ fun NivraTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (spec.isExpressive) 66.dp else 60.dp)
+                .height(if (spec.isExpressive || spec.useGlassBackdrop) 66.dp else 60.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -59,7 +66,7 @@ fun NivraTopBar(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (spec.isExpressive) 8.dp else 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (spec.isExpressive || spec.useGlassBackdrop) 8.dp else 4.dp),
                 content = actions
             )
         }
@@ -67,8 +74,11 @@ fun NivraTopBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.border.copy(alpha = if (spec.useGlassBackdrop) 0.5f else 1f))
+                    .height(if (spec.useGlassBackdrop) 0.5.dp else 1.dp)
+                    .background(
+                        if (spec.useGlassBackdrop) colors.textPrimary.copy(alpha = 0.08f)
+                        else colors.border
+                    )
             )
         }
     }
@@ -83,18 +93,28 @@ fun TopBarIconAction(
 ) {
     val spec = Nivra.spec
     val colors = spec.colors
+    val shape = if (spec.useGlassBackdrop || spec.isExpressive) CircleShape else RoundedCornerShape(12.dp)
+
     Box(
         modifier = Modifier
-            .size(42.dp)
-            .clip(RoundedCornerShape(if (spec.isExpressive) 999.dp else 12.dp))
+            .size(40.dp)
+            .clip(shape)
             .then(
-                if (spec.isExpressive) Modifier.background(colors.surfaceElevated.copy(alpha = 0.72f))
-                else Modifier
+                when {
+                    spec.useGlassBackdrop -> Modifier
+                        .background(
+                            if (spec.isLightAppearance) Color.White.copy(alpha = 0.64f)
+                            else Color.White.copy(alpha = 0.14f)
+                        )
+                        .border(BorderStroke(0.8.dp, liquidGlassRimBrush(spec.isLightAppearance)), shape)
+                    spec.isExpressive -> Modifier.background(colors.surfaceElevated.copy(alpha = 0.72f))
+                    else -> Modifier
+                }
             )
             .semantics { this.contentDescription = contentDescription }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        NivraIcon(kind = icon, tint = tint, size = 20.dp)
+        NivraIcon(kind = icon, tint = tint, size = 19.dp)
     }
 }

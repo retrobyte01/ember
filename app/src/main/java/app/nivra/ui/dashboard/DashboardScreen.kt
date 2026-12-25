@@ -93,12 +93,80 @@ fun DashboardScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (spec.isExpressive) 12.dp else 22.dp, bottom = 108.dp),
-            verticalArrangement = Arrangement.spacedBy(if (spec.isExpressive) 14.dp else 18.dp)
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = if (spec.isExpressive || spec.useGlassBackdrop) 14.dp else 22.dp,
+                bottom = if (spec.useGlassBackdrop) 156.dp else 108.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(if (spec.isExpressive) 14.dp else 16.dp)
         ) {
             // Hero Available Balance Block
             item(key = "hero") {
-                if (spec.isExpressive) {
+                if (spec.useGlassBackdrop) {
+                    // Authentic iOS 26 / Apple Wallet translucent Liquid Glass hero card
+                    NivraCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        elevated = true,
+                        contentPadding = 24.dp
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = state.greeting.lowercase().replaceFirstChar { it.uppercase() },
+                                fontFamily = InterFont,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp,
+                                color = colors.textSecondary
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            AnimatedAmountText(
+                                amountPaise = summary.availableBalancePaise,
+                                fontSize = 46.sp,
+                                color = colors.textPrimary
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Available balance",
+                                fontFamily = InterFont,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = colors.textMuted
+                            )
+                            AnimatedVisibility(
+                                visible = summary.owedToMePaise > 0L || summary.iOwePaise > 0L,
+                                enter = fadeIn() + slideInVertically()
+                            ) {
+                                Column {
+                                    Spacer(Modifier.height(16.dp))
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(colors.primaryContainer)
+                                            .clickable(onClick = onOpenPeople)
+                                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "Potential",
+                                            fontFamily = InterFont,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 12.sp,
+                                            color = colors.primary
+                                        )
+                                        Text(
+                                            text = MoneyFormatter.format(summary.potentialBalancePaise, currency),
+                                            fontFamily = InterFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = colors.primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (spec.isExpressive) {
                     // Authentic Material 3 Expressive bold tonal container hero card with organic cookie watermark
                     Box(
                         modifier = Modifier

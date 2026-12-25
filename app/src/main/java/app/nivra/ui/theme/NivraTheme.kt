@@ -12,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -20,9 +21,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.nivra.domain.model.AppCurrency
 import app.nivra.domain.model.AppTheme
+import dev.chrisbanes.haze.HazeState
 
 val LocalNivraTheme = staticCompositionLocalOf { NivraTerminalSpec }
 val LocalNivraCurrency = staticCompositionLocalOf { AppCurrency.INR }
+val LocalNivraHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 object Nivra {
     val spec: NivraThemeSpec
@@ -39,35 +42,44 @@ object Nivra {
         @Composable
         @ReadOnlyComposable
         get() = LocalNivraCurrency.current
+
+    val hazeState: HazeState?
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalNivraHazeState.current
 }
 
-private fun buildTypography(isExpressive: Boolean): Typography = Typography(
+private fun buildTypography(isExpressive: Boolean, isGlass: Boolean): Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = InterFont,
-        fontWeight = if (isExpressive) FontWeight.Bold else FontWeight.Bold,
-        fontSize = if (isExpressive) 46.sp else 40.sp,
-        lineHeight = if (isExpressive) 52.sp else 46.sp,
-        letterSpacing = (-1.2).sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = when {
+            isExpressive -> 46.sp
+            isGlass -> 46.sp
+            else -> 40.sp
+        },
+        lineHeight = 52.sp,
+        letterSpacing = if (isGlass) (-1.4).sp else (-1.1).sp,
         fontFeatureSettings = "tnum"
     ),
     displayMedium = TextStyle(
         fontFamily = InterFont,
         fontWeight = FontWeight.Bold,
-        fontSize = if (isExpressive) 34.sp else 32.sp,
+        fontSize = 34.sp,
         lineHeight = 40.sp,
-        letterSpacing = (-0.7).sp,
+        letterSpacing = (-0.8).sp,
         fontFeatureSettings = "tnum"
     ),
     headlineMedium = TextStyle(
         fontFamily = InterFont,
         fontWeight = FontWeight.Bold,
-        fontSize = if (isExpressive) 24.sp else 22.sp,
+        fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.4).sp
     ),
     titleLarge = TextStyle(
         fontFamily = InterFont,
-        fontWeight = if (isExpressive) FontWeight.Bold else FontWeight.SemiBold,
+        fontWeight = if (isExpressive || isGlass) FontWeight.Bold else FontWeight.SemiBold,
         fontSize = 18.sp,
         lineHeight = 24.sp
     ),
@@ -108,11 +120,11 @@ private fun buildTypography(isExpressive: Boolean): Typography = Typography(
         lineHeight = 16.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = if (isExpressive) InterFont else JetBrainsMonoFont,
+        fontFamily = if (isExpressive || isGlass) InterFont else JetBrainsMonoFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 10.sp,
         lineHeight = 14.sp,
-        letterSpacing = if (isExpressive) 0.4.sp else 0.8.sp
+        letterSpacing = if (isExpressive || isGlass) 0.3.sp else 0.8.sp
     )
 )
 
@@ -126,6 +138,7 @@ fun NivraTheme(
     val systemDark = isSystemInDarkTheme()
     val target = themeSpecFor(theme, context = context, darkTheme = systemDark)
     val animSpec = tween<Color>(durationMillis = 280)
+    val hazeState = remember { HazeState() }
 
     val animatedColors = target.colors.copy(
         background = animateColorAsState(target.colors.background, animSpec, label = "bg").value,
@@ -205,11 +218,12 @@ fun NivraTheme(
 
     CompositionLocalProvider(
         LocalNivraTheme provides spec,
-        LocalNivraCurrency provides currency
+        LocalNivraCurrency provides currency,
+        LocalNivraHazeState provides hazeState
     ) {
         MaterialTheme(
             colorScheme = m3Scheme,
-            typography = buildTypography(spec.isExpressive),
+            typography = buildTypography(spec.isExpressive, spec.useGlassBackdrop),
             shapes = shapes,
             content = content
         )

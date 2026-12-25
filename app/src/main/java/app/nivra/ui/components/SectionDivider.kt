@@ -25,44 +25,61 @@ fun SectionDivider(
     val spec = Nivra.spec
     val colors = spec.colors
 
-    if (spec.isExpressive) {
-        Text(
-            text = label.lowercase().replaceFirstChar { it.uppercase() },
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-            fontFamily = InterFont,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            letterSpacing = 0.1.sp,
-            color = colors.primary
-        )
-    } else {
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(1.dp)
-                    .background(colors.border)
-            )
+    when {
+        spec.isExpressive -> {
             Text(
-                text = label,
-                modifier = Modifier.padding(horizontal = 12.dp),
-                fontFamily = JetBrainsMonoFont,
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-                letterSpacing = 1.2.sp,
+                text = label.lowercase().replaceFirstChar { it.uppercase() },
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                fontFamily = InterFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                letterSpacing = 0.1.sp,
+                color = colors.primary
+            )
+        }
+        spec.useGlassBackdrop -> {
+            // Apple iOS 26 uppercase crisp section label
+            Text(
+                text = label.uppercase(),
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                fontFamily = InterFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                letterSpacing = 0.6.sp,
                 color = colors.textMuted
             )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(1.dp)
-                    .background(colors.border)
-            )
+        }
+        else -> {
+            Row(
+                modifier = modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(1.dp)
+                        .background(colors.border)
+                )
+                Text(
+                    text = label,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    fontFamily = JetBrainsMonoFont,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.2.sp,
+                    color = colors.textMuted
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(1.dp)
+                        .background(colors.border)
+                )
+            }
         }
     }
 }

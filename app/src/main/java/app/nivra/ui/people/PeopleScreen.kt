@@ -192,7 +192,12 @@ fun PeopleScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 108.dp),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 6.dp,
+                    bottom = if (Nivra.spec.useGlassBackdrop) 156.dp else 108.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(if (Nivra.spec.isExpressive) 3.dp else 12.dp)
             ) {
                 if (showTheyOwe && state.theyOweList.isNotEmpty()) {

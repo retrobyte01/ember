@@ -5,6 +5,8 @@ import android.os.Build
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.Font
@@ -63,7 +65,8 @@ data class NivraColors(
     val textMuted: Color,
     val glassHighlight: Color = Color.Transparent,
     val glassGlowA: Color = Color.Transparent,
-    val glassGlowB: Color = Color.Transparent
+    val glassGlowB: Color = Color.Transparent,
+    val glassGlowC: Color = Color.Transparent
 )
 
 @Immutable
@@ -83,6 +86,35 @@ data class NivraThemeSpec(
     val useGlassBackdrop: Boolean,
     val isExpressive: Boolean
 )
+
+/**
+ * Diagonal -45° optical specular rim gradient simulating bent light reflection
+ * on Apple iOS 26 / Kyant0 Liquid Glass surfaces.
+ */
+fun liquidGlassRimBrush(isLight: Boolean, strong: Boolean = false): Brush =
+    if (isLight) {
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = if (strong) 0.98f else 0.90f),
+                Color.White.copy(alpha = if (strong) 0.34f else 0.24f),
+                Color.White.copy(alpha = if (strong) 0.14f else 0.10f),
+                Color.White.copy(alpha = if (strong) 0.78f else 0.62f)
+            ),
+            start = Offset.Zero,
+            end = Offset(600f, 600f)
+        )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = if (strong) 0.56f else 0.42f),
+                Color.White.copy(alpha = if (strong) 0.16f else 0.10f),
+                Color.White.copy(alpha = 0.04f),
+                Color.White.copy(alpha = if (strong) 0.34f else 0.22f)
+            ),
+            start = Offset.Zero,
+            end = Offset(600f, 600f)
+        )
+    }
 
 val NivraTerminalSpec = NivraThemeSpec(
     theme = AppTheme.NIVRA_TERMINAL,
@@ -128,7 +160,6 @@ val NivraTerminalSpec = NivraThemeSpec(
     isExpressive = false
 )
 
-// Expressive fallback palette inspired by Google's vibrant M3 Expressive violet-indigo + coral-mint tokens
 private val ExpressiveLightFallback = NivraColors(
     background = Color(0xFFF4F1FA),
     chromeBackground = Color(0xFFECE7F6),
@@ -244,46 +275,83 @@ fun buildMaterialExpressiveSpec(
     )
 }
 
-val LiquidGlassSpec = NivraThemeSpec(
+// Authentic Apple iOS 26 / Kyant0 neutral Liquid Glass — light & dark aware
+private val LiquidGlassLightColors = NivraColors(
+    background = Color(0xFFEEF2F7),
+    chromeBackground = Color(0xB8FAFAFC),
+    surface = Color(0x94FFFFFF),
+    surfaceElevated = Color(0xC2FFFFFF),
+    surfaceSubtle = Color(0x5CFFFFFF),
+    border = Color(0xB8FFFFFF),
+    borderStrong = Color(0xE6FFFFFF),
+    primary = Color(0xFF007AFF),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0x1F007AFF),
+    onPrimaryContainer = Color(0xFF0062CC),
+    secondary = Color(0xFF5856D6),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0x1F5856D6),
+    onSecondaryContainer = Color(0xFF3E3CA8),
+    tertiary = Color(0xFF00A3C4),
+    tertiaryContainer = Color(0x1F00A3C4),
+    onTertiaryContainer = Color(0xFF006F87),
+    income = Color(0xFF21A645),
+    expense = Color(0xFFE5352B),
+    owedToMe = Color(0xFF0090CF),
+    iOwe = Color(0xFFD97B00),
+    warning = Color(0xFFD97B00),
+    textPrimary = Color(0xFF101217),
+    textSecondary = Color(0xFF4C5361),
+    textMuted = Color(0xFF767F8F),
+    glassHighlight = Color(0xE8FFFFFF),
+    glassGlowA = Color(0xFF88CCFF),
+    glassGlowB = Color(0xFFD0B6FF),
+    glassGlowC = Color(0xFF91F0D6)
+)
+
+private val LiquidGlassDarkColors = NivraColors(
+    background = Color(0xFF090A0F),
+    chromeBackground = Color(0x9416161B),
+    surface = Color(0x541D1E24),
+    surfaceElevated = Color(0x7A272830),
+    surfaceSubtle = Color(0x361C1C22),
+    border = Color(0x3BFFFFFF),
+    borderStrong = Color(0x66FFFFFF),
+    primary = Color(0xFF0A84FF),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0x2E0A84FF),
+    onPrimaryContainer = Color(0xFF66B2FF),
+    secondary = Color(0xFFBF5AF2),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0x2EBF5AF2),
+    onSecondaryContainer = Color(0xFFE2B0FF),
+    tertiary = Color(0xFF64D2FF),
+    tertiaryContainer = Color(0x2964D2FF),
+    onTertiaryContainer = Color(0xFFC2EDFF),
+    income = Color(0xFF30D158),
+    expense = Color(0xFFFF453A),
+    owedToMe = Color(0xFF64D2FF),
+    iOwe = Color(0xFFFF9F0A),
+    warning = Color(0xFFFF9F0A),
+    textPrimary = Color(0xFFF5F7FA),
+    textSecondary = Color(0xFFB8C0CE),
+    textMuted = Color(0xFF808897),
+    glassHighlight = Color(0x66FFFFFF),
+    glassGlowA = Color(0xFF1A58B0),
+    glassGlowB = Color(0xFF4B218A),
+    glassGlowC = Color(0xFF0C6E85)
+)
+
+fun buildLiquidGlassSpec(darkTheme: Boolean): NivraThemeSpec = NivraThemeSpec(
     theme = AppTheme.LIQUID_GLASS,
-    colors = NivraColors(
-        background = Color(0xFF070B18),
-        chromeBackground = Color(0x80131C32),
-        surface = Color(0x16FFFFFF),
-        surfaceElevated = Color(0x24FFFFFF),
-        surfaceSubtle = Color(0x10FFFFFF),
-        border = Color(0x2EFFFFFF),
-        borderStrong = Color(0x4DFFFFFF),
-        primary = Color(0xFF64D2FF),
-        onPrimary = Color(0xFF041322),
-        primaryContainer = Color(0x2E64D2FF),
-        onPrimaryContainer = Color(0xFFD6F3FF),
-        secondary = Color(0xFFBF5AF2),
-        onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0x2EBF5AF2),
-        onSecondaryContainer = Color(0xFFF0D6FF),
-        tertiary = Color(0xFF32D74B),
-        tertiaryContainer = Color(0x2932D74B),
-        onTertiaryContainer = Color(0xFFCFFFE0),
-        income = Color(0xFF32D74B),
-        expense = Color(0xFFFF6961),
-        owedToMe = Color(0xFF64D2FF),
-        iOwe = Color(0xFFFFD60A),
-        warning = Color(0xFFFFD60A),
-        textPrimary = Color(0xFFF5F8FF),
-        textSecondary = Color(0xB8DDE6F7),
-        textMuted = Color(0x80A8B8D8),
-        glassHighlight = Color(0x4DFFFFFF),
-        glassGlowA = Color(0xFF15428A),
-        glassGlowB = Color(0xFF3A1E6D)
-    ),
-    isLightAppearance = false,
-    cardRadius = 24.dp,
+    colors = if (darkTheme) LiquidGlassDarkColors else LiquidGlassLightColors,
+    isLightAppearance = !darkTheme,
+    cardRadius = 26.dp,
     buttonRadius = 999.dp,
     chipRadius = 999.dp,
     fabRadius = 999.dp,
     navPillRadius = 999.dp,
-    borderWidth = 1.dp,
+    borderWidth = 0.8.dp,
     usePixelIcons = false,
     usePixelBrandFont = false,
     useFloatingGlassBar = true,
@@ -298,5 +366,5 @@ fun themeSpecFor(
 ): NivraThemeSpec = when (theme) {
     AppTheme.NIVRA_TERMINAL -> NivraTerminalSpec
     AppTheme.MATERIAL_EXPRESSIVE -> buildMaterialExpressiveSpec(context, darkTheme)
-    AppTheme.LIQUID_GLASS -> LiquidGlassSpec
+    AppTheme.LIQUID_GLASS -> buildLiquidGlassSpec(darkTheme)
 }

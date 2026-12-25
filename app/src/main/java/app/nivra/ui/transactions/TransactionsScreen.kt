@@ -167,7 +167,12 @@ fun TransactionsScreen(
             val isExpressive = Nivra.spec.isExpressive
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 108.dp),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 6.dp,
+                    bottom = if (Nivra.spec.useGlassBackdrop) 156.dp else 108.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(if (isExpressive) 3.dp else 10.dp)
             ) {
                 state.groups.forEach { group ->

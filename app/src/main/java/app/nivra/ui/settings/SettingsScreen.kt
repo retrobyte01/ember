@@ -116,7 +116,12 @@ fun SettingsScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 108.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 14.dp,
+                bottom = if (spec.useGlassBackdrop) 156.dp else 108.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (statusMessage != null) {

@@ -21,7 +21,7 @@ enum class AppTheme(
     LIQUID_GLASS(
         id = "liquid_glass",
         title = "Liquid Glass",
-        subtitle = "Translucent depth, frost & fluid curves",
+        subtitle = "Real backdrop blur, specular rims & capsule tabs",
         badge = "GLASS"
     );
 
