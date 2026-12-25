@@ -52,7 +52,7 @@ fun EmptyState(
                 .clip(iconBoxShape)
                 .background(colors.surfaceElevated)
                 .then(
-                    if (spec.borderWidth > 0.dp || spec.useGlassBackdrop) {
+                    if (spec.borderWidth > 0.dp) {
                         Modifier.border(BorderStroke(1.dp, colors.border), iconBoxShape)
                     } else Modifier
                 ),
