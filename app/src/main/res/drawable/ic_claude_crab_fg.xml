@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Iconic pixel Clawd crab in #D97757 terracotta orange -->
+    <path android:fillColor="#D97757" android:pathData="M32,36h44v6h-44z" />
+    <path android:fillColor="#D97757" android:pathData="M32,42h8v6h-8zM44,42h20v6h-20zM68,42h8v6h-8z" />
+    <path android:fillColor="#D97757" android:pathData="M24,48h60v12h-60z" />
+    <path android:fillColor="#D97757" android:pathData="M32,60h44v6h-44z" />
+    <path android:fillColor="#D97757" android:pathData="M32,66h8v10h-8zM44,66h8v10h-8zM56,66h8v10h-8zM68,66h8v10h-8z" />
+    <!-- Crisp dark eyes -->
+    <path android:fillColor="#141413" android:pathData="M40,42h4v6h-4zM64,42h4v6h-4z" />
+</vector>

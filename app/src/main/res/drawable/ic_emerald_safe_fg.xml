@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist safe dial circle & spokes -->
+    <path android:strokeColor="#34D399" android:strokeWidth="5" android:fillColor="#00000000" android:pathData="M54,28a26,26 0 1,0 0,52a26,26 0 1,0 0,-52z" />
+    <path android:fillColor="#A7F3D0" android:pathData="M51,38h6v14h-6zM56,51h14v6h-14z" />
+    <path android:fillColor="#34D399" android:pathData="M48,48h12v12h-12z" />
+</vector>

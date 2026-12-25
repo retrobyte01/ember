@@ -6,24 +6,110 @@
 
     <application
         android:name=".NivraApp"
-        android:allowBackup="true"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
+        android:icon="@mipmap/ic_launcher_vault_prism"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@mipmap/ic_launcher_vault_prism"
         android:supportsRtl="true"
         android:theme="@style/Theme.Nivra">
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.Nivra">
+            android:theme="@style/Theme.Nivra" />
+
+        <!-- 1. Default new icon: Vault Prism (Nivra) -->
+        <activity-alias
+            android:name=".alias.VaultPrismAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_vault_prism"
+            android:roundIcon="@mipmap/ic_launcher_vault_prism"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <!-- 2. Terminal Classic (Nivra) -->
+        <activity-alias
+            android:name=".alias.TerminalClassicAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 3. Claude Crab (Claw) -->
+        <activity-alias
+            android:name=".alias.ClaudeCrabAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_claude_crab"
+            android:roundIcon="@mipmap/ic_launcher_claude_crab"
+            android:label="@string/app_name_claw"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 4. Emerald Safe (Vault) -->
+        <activity-alias
+            android:name=".alias.EmeraldSafeAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_emerald_safe"
+            android:roundIcon="@mipmap/ic_launcher_emerald_safe"
+            android:label="@string/app_name_vault"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 5. Cobalt Ledger (Ledger) -->
+        <activity-alias
+            android:name=".alias.CobaltLedgerAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_cobalt_ledger"
+            android:roundIcon="@mipmap/ic_launcher_cobalt_ledger"
+            android:label="@string/app_name_ledger"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 6. Stealth Calc (Calc) -->
+        <activity-alias
+            android:name=".alias.StealthCalcAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_stealth_calc"
+            android:roundIcon="@mipmap/ic_launcher_stealth_calc"
+            android:label="@string/app_name_calc"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
     </application>
 
 </manifest>

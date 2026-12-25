@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Nivra</string>
+    <string name="app_name_claw">Claw</string>
+    <string name="app_name_vault">Vault</string>
+    <string name="app_name_ledger">Ledger</string>
+    <string name="app_name_calc">Calc</string>
     <string name="tagline">Personal Money, Simplified.</string>
 </resources>
