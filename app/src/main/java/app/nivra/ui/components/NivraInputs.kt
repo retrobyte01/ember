@@ -69,13 +69,7 @@ fun NivraTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(
-                    when {
-                        spec.useGlassBackdrop -> colors.surfaceElevated.copy(alpha = 0.25f)
-                        spec.isExpressive -> colors.surfaceElevated
-                        else -> colors.surface
-                    }
-                )
+                .background(if (spec.isExpressive) colors.surfaceElevated else colors.surface)
                 .then(
                     if (!spec.isExpressive || error != null) Modifier.border(BorderStroke(1.dp, borderColor), shape)
                     else Modifier
@@ -149,7 +143,6 @@ fun NivraChip(
             selected && spec.isExpressive -> colors.primaryContainer
             selected -> accentColor.copy(alpha = 0.18f)
             spec.isExpressive -> colors.surfaceElevated
-            spec.useGlassBackdrop -> colors.surfaceElevated.copy(alpha = 0.18f)
             else -> colors.surface
         },
         animationSpec = spring(stiffness = Spring.StiffnessMedium),

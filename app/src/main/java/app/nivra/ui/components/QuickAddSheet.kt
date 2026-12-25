@@ -50,7 +50,7 @@ fun QuickAddSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (spec.useGlassBackdrop) colors.surfaceElevated.copy(alpha = 0.94f) else colors.chromeBackground,
+        containerColor = colors.chromeBackground,
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
@@ -138,7 +138,7 @@ private fun QuickAddTile(
     Column(
         modifier = modifier
             .clip(shape)
-            .background(if (spec.useGlassBackdrop) colors.surfaceElevated.copy(alpha = 0.25f) else colors.surface)
+            .background(colors.surface)
             .border(BorderStroke(1.dp, colors.border), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 18.dp),

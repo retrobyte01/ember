@@ -17,12 +17,6 @@ enum class AppTheme(
         title = "Material 3 Expressive",
         subtitle = "Dynamic color, organic shapes & grouped containers",
         badge = "EXPRESSIVE"
-    ),
-    LIQUID_GLASS(
-        id = "liquid_glass",
-        title = "Liquid Glass",
-        subtitle = "Real backdrop blur, specular rims & capsule tabs",
-        badge = "GLASS"
     );
 
     companion object {

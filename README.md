@@ -35,7 +35,6 @@
 
 - **Nivra Terminal** *(default)* — AMOLED dark palette with acid lime and cyan accents, thin hairline borders, and pixel-grid icons.
 - **Material 3 Expressive** — Dynamic wallpaper colors on Android 12+ (with light/dark fallback), organic shapes, tonal containers, and grouped lists.
-- **Liquid Glass** — Light/dark aware translucent glass with live backdrop blur (Haze), diagonal specular rims, aurora bokeh backdrop, and a sliding capsule tab bar.
 
 ## Building Locally
 

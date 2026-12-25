@@ -167,7 +167,7 @@ fun QrShareSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (spec.useGlassBackdrop) colors.surfaceElevated.copy(alpha = 0.94f) else colors.chromeBackground,
+        containerColor = colors.chromeBackground,
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
@@ -506,7 +506,7 @@ fun QrConfirmSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (spec.useGlassBackdrop) colors.surfaceElevated.copy(alpha = 0.94f) else colors.chromeBackground,
+        containerColor = colors.chromeBackground,
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {

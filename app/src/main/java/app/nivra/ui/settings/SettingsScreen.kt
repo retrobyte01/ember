@@ -116,12 +116,7 @@ fun SettingsScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 14.dp,
-                bottom = if (spec.useGlassBackdrop) 156.dp else 108.dp
-            ),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 108.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (statusMessage != null) {
@@ -767,7 +762,6 @@ private fun ThemePreviewCard(
             .background(
                 when {
                     selected && Nivra.spec.isExpressive -> colors.primaryContainer.copy(alpha = 0.72f)
-                    Nivra.spec.useGlassBackdrop -> colors.surfaceElevated.copy(alpha = 0.22f)
                     else -> colors.surface
                 }
             )
@@ -813,10 +807,7 @@ private fun ThemePreviewCard(
                     .align(Alignment.BottomEnd)
                     .size(width = 14.dp, height = 16.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(
-                        if (preview.useGlassBackdrop) Color.White.copy(alpha = 0.28f)
-                        else preview.colors.surfaceElevated
-                    )
+                    .background(preview.colors.surfaceElevated)
             )
         }
         Spacer(Modifier.width(14.dp))

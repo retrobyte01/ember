@@ -46,7 +46,6 @@ import app.nivra.ui.people.QrShareSheet
 import app.nivra.ui.settings.SettingsScreen
 import app.nivra.ui.settings.SettingsViewModel
 import app.nivra.ui.theme.Nivra
-import dev.chrisbanes.haze.hazeSource
 import app.nivra.ui.transactions.AddEditTransactionSheet
 import app.nivra.ui.transactions.TransactionDetailSheet
 import app.nivra.ui.transactions.TransactionsScreen
@@ -123,17 +122,24 @@ fun NivraMainShell(
             .firstOrNull { it.iou.id == id }
     }
 
-    val hazeState = Nivra.hazeState
-    val isGlass = Nivra.spec.useFloatingGlassBar
-
-    if (isGlass) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Put BOTH bokeh backdrop AND scrollable content inside hazeSource
-            // so the floating Liquid Glass capsule bar blurs both colors & cards live!
-            NivraBackdrop(
+    NivraBackdrop {
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                NivraBottomBar(
+                    items = navItems,
+                    selectedRoute = currentRoute,
+                    onSelect = {
+                        if (it != Routes.TRANSACTIONS) openSearchOnTransactions = false
+                        currentRoute = it
+                    }
+                )
+            }
+        ) { innerPadding ->
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier)
+                    .padding(bottom = innerPadding.calculateBottomPadding())
             ) {
                 AnimatedContent(
                     targetState = currentRoute,
@@ -175,96 +181,14 @@ fun NivraMainShell(
                         )
                     }
                 }
-            }
 
-            if (currentRoute != Routes.SETTINGS) {
-                NivraFab(
-                    onClick = { showQuickAdd = true },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 18.dp, bottom = 112.dp)
-                )
-            }
-
-            NivraBottomBar(
-                items = navItems,
-                selectedRoute = currentRoute,
-                onSelect = {
-                    if (it != Routes.TRANSACTIONS) openSearchOnTransactions = false
-                    currentRoute = it
-                },
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
-    } else {
-        NivraBackdrop {
-            Scaffold(
-                containerColor = Color.Transparent,
-                bottomBar = {
-                    NivraBottomBar(
-                        items = navItems,
-                        selectedRoute = currentRoute,
-                        onSelect = {
-                            if (it != Routes.TRANSACTIONS) openSearchOnTransactions = false
-                            currentRoute = it
-                        }
+                if (currentRoute != Routes.SETTINGS) {
+                    NivraFab(
+                        onClick = { showQuickAdd = true },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 18.dp, bottom = 16.dp)
                     )
-                }
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = innerPadding.calculateBottomPadding())
-                ) {
-                    AnimatedContent(
-                        targetState = currentRoute,
-                        transitionSpec = {
-                            fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-                        },
-                        label = "tabTransition"
-                    ) { route ->
-                        when (route) {
-                            Routes.HOME -> DashboardScreen(
-                                viewModel = dashboardVm,
-                                onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
-                                onAddIou = { addIouDirection = IouDirection.THEY_OWE_ME },
-                                onOpenTransactions = { openSearchOnTransactions = false; currentRoute = Routes.TRANSACTIONS },
-                                onOpenPeople = { currentRoute = Routes.PEOPLE },
-                                onOpenAnalytics = { currentRoute = Routes.ANALYTICS },
-                                onOpenSearch = { openSearchOnTransactions = true; currentRoute = Routes.TRANSACTIONS },
-                                onOpenTransactionDetail = { detailTx = it }
-                            )
-                            Routes.TRANSACTIONS -> TransactionsScreen(
-                                viewModel = transactionsVm,
-                                initialSearchOpen = openSearchOnTransactions,
-                                onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
-                                onSelectTransaction = { detailTx = it }
-                            )
-                            Routes.PEOPLE -> PeopleScreen(
-                                viewModel = peopleVm,
-                                onAddIou = { dir -> addIouDirection = dir },
-                                onSelectIou = { item -> detailIouId = item.iou.id },
-                                onScanQr = { showQrScanner = true }
-                            )
-                            Routes.ANALYTICS -> AnalyticsScreen(
-                                viewModel = analyticsVm,
-                                onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE }
-                            )
-                            Routes.SETTINGS -> SettingsScreen(
-                                viewModel = settingsVm,
-                                onSuppressAutoLock = onSuppressAutoLock
-                            )
-                        }
-                    }
-
-                    if (currentRoute != Routes.SETTINGS) {
-                        NivraFab(
-                            onClick = { showQuickAdd = true },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = 18.dp, bottom = 16.dp)
-                        )
-                    }
                 }
             }
         }
