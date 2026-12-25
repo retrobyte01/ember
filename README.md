@@ -21,19 +21,20 @@
 
 ## Features
 
-- **Dashboard** — Available balance with a smooth count-up animation, separate potential balance when IOUs are active, monthly income/expense summary, and recent activity.
-- **Transactions** — Add, edit, and delete income and expenses with categories, notes, search, filtering, and date sorting.
-- **People / IOUs** — Track who owes you and who you owe with due dates, reasons, partial or full repayments, payment history, and automatic status updates (`Pending`, `Partially Paid`, `Paid`, `Overdue`). IOUs stay separate from your available balance.
+- **Dashboard** — Available balance with a smooth count-up animation, separate potential balance when IOUs are active, monthly spending budget tracker, quick privacy hide/show toggle, monthly income/expense summary, and recent activity.
+- **Transactions & Recurring** — Add, edit, and delete income and expenses with categories, notes, search, filtering, date sorting, and automated weekly, monthly, or yearly recurring schedules.
+- **People / IOUs** — Track who owes you and who you owe with due dates, reasons, partial or full repayments (with optional cash balance sync), payment history, and automatic status updates (`Pending`, `Partially Paid`, `Paid`, `Overdue`). IOUs stay separate from your available balance.
 - **Offline QR Sync** — Share an IOU QR or a one-time Settlement QR with another Nivra user. Scanning flips the direction automatically, guards against duplicate payments, and asks for confirmation before saving.
-- **Analytics** — Monthly income, expenses, net change, ring chart, and category breakdown bars.
+- **Analytics** — Monthly income, expenses, month-over-month comparison, daily bar chart, ring chart, and category breakdown bars for both spending and income.
 - **Multi-Currency Display** — Supports Indian Rupee (`₹`), US Dollar (`$`), Euro (`€`), and British Pound (`£`) with regional grouping (display formatting only).
-- **Backup & Restore** — Export and restore your local data as a JSON file via Android's Storage Access Framework. Backups never include your PIN hash.
-- **App Lock** — Choose **Off**, **Same as lock screen** (device biometrics/PIN/pattern), or a **Separate Nivra PIN** (4–6 digits, stored as a salted PBKDF2-HMAC-SHA256 hash) with optional fingerprint/face unlock.
-- **Private & Local** — No account, no cloud sync, and no SMS, contacts, or location permissions. Camera permission is only requested when scanning QR codes.
+- **Backup & CSV Export** — Export and restore full local JSON backups, or export transactions as a formula-safe CSV spreadsheet via Android's Storage Access Framework.
+- **Security & Privacy** — Choose **Off**, **Same as lock screen** (device biometrics/PIN/pattern), or a **Separate Nivra PIN** (4–6 digits, PBKDF2-HMAC-SHA256 with persistent lockout), optional `FLAG_SECURE` screenshot/Recents blocking, balance masking, and 6 selectable home-screen app icons & names.
+- **Private & Local** — No account, no cloud sync, cloud auto-backup disabled, and no SMS, contacts, or location permissions. Camera permission is only requested when scanning QR codes.
 
 ## Themes
 
 - **Nivra Terminal** *(default)* — AMOLED dark palette with acid lime and cyan accents, thin hairline borders, and pixel-grid icons.
+- **Claude Code** — Warm charcoal palette with terracotta orange accents and the pixel Clawd crab mascot.
 - **Material 3 Expressive** — Dynamic wallpaper colors on Android 12+ (with light/dark fallback), organic shapes, tonal containers, and grouped lists.
 
 ## Building Locally
