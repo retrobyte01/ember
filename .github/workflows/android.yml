@@ -54,7 +54,7 @@ jobs:
         run: |
           VERSION=$(grep 'versionName = "' app/build.gradle.kts | sed -E 's/.*versionName = "([^"]+)".*/\1/')
           TAG="v${VERSION}"
-          APK_NAME="Nivra-${TAG}.apk"
+          APK_NAME="Ember-${TAG}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK_NAME"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -71,11 +71,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: "Nivra ${{ github.ref_name }}"
+          name: "Ember ${{ github.ref_name }}"
           prerelease: ${{ startsWith(github.ref_name, 'v0.') || contains(github.ref_name, '-') }}
           generate_release_notes: true
           files: ${{ steps.apk.outputs.apk_name }}
           body: |
-            Installable Android APK for **Nivra** — *Personal Money, Simplified.*
+            Installable Android APK for **Ember** — *Personal Money, Simplified.*
 
             Download `${{ steps.apk.outputs.apk_name }}` below and install it on your Android device (Android 8.0+).
