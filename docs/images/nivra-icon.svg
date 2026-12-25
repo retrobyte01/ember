@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="8" y="8" width="240" height="240" rx="54" ry="54" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <!-- Deep obsidian background -->
+    <rect width="256" height="256" fill="#070B0E" />
+    <!-- Subtle terminal grid -->
+    <path d="M0 64h256M0 128h256M0 192h256M64 0v256M128 0v256M192 0v256" stroke="#141C24" stroke-width="2" />
+    <!-- Cyan speed streaks -->
+    <rect x="34" y="96" width="32" height="12" fill="#24D4FF" />
+    <rect x="24" y="122" width="38" height="12" fill="#24D4FF" />
+    <rect x="42" y="148" width="24" height="12" fill="#24D4FF" />
+    <!-- Electric acid-lime geometric N mark -->
+    <rect x="80" y="68" width="26" height="120" fill="#C8FF00" />
+    <rect x="172" y="68" width="26" height="120" fill="#C8FF00" />
+    <path d="M106 68 L172 152 L172 188 L106 104 Z" fill="#C8FF00" />
+    <!-- Cyan accent pixel cap -->
+    <rect x="172" y="68" width="26" height="26" fill="#24D4FF" />
+  </g>
+  <rect x="8" y="8" width="240" height="240" rx="54" ry="54" fill="none" stroke="#232D38" stroke-width="3" />
+</svg>
