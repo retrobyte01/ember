@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -63,6 +64,7 @@ fun IouDetailSheet(
     onRecordPayment: (
         amountInput: String,
         note: String,
+        alsoRecordTransaction: Boolean,
         onError: (String) -> Unit,
         onSuccess: () -> Unit
     ) -> Unit,
@@ -79,6 +81,7 @@ fun IouDetailSheet(
     var showPaymentForm by remember { mutableStateOf(false) }
     var paymentInput by remember { mutableStateOf("") }
     var paymentNote by remember { mutableStateOf("") }
+    var alsoUpdateBalance by remember { mutableStateOf(false) }
     var paymentError by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
@@ -241,6 +244,25 @@ fun IouDetailSheet(
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = alsoUpdateBalance,
+                                onCheckedChange = { alsoUpdateBalance = it }
+                            )
+                            Text(
+                                text = if (item.iou.direction == IouDirection.THEY_OWE_ME) {
+                                    "Also add to available balance as income"
+                                } else {
+                                    "Also deduct from available balance as expense"
+                                },
+                                fontFamily = InterFont,
+                                fontSize = 12.sp,
+                                color = colors.textSecondary
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             NivraSecondaryButton(
@@ -257,11 +279,13 @@ fun IouDetailSheet(
                                     onRecordPayment(
                                         paymentInput,
                                         paymentNote,
+                                        alsoUpdateBalance,
                                         { err -> paymentError = err },
                                         {
                                             paymentInput = ""
                                             paymentNote = ""
                                             paymentError = null
+                                            alsoUpdateBalance = false
                                             showPaymentForm = false
                                         }
                                     )

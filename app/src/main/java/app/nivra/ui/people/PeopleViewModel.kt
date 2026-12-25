@@ -5,11 +5,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.nivra.core.qr.IouQrCodec
 import app.nivra.core.qr.QrPayload
+import app.nivra.data.prefs.UserPreferencesRepository
 import app.nivra.data.repository.IouRepository
+import app.nivra.data.repository.TransactionRepository
+import app.nivra.domain.model.AppCurrency
+import app.nivra.domain.model.CategoryId
 import app.nivra.domain.model.IouDirection
 import app.nivra.domain.model.IouStatus
 import app.nivra.domain.model.IouWithDetails
 import app.nivra.domain.model.Person
+import app.nivra.domain.model.Transaction
+import app.nivra.domain.model.TransactionType
 import app.nivra.domain.usecase.ValidateInputsUseCase
 import app.nivra.domain.usecase.ValidationResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,11 +41,15 @@ data class PeopleUiState(
     val iOweList: List<IouWithDetails> = emptyList(),
     val paidList: List<IouWithDetails> = emptyList(),
     val knownPeople: List<Person> = emptyList(),
+    val displayName: String = "",
+    val currency: AppCurrency = AppCurrency.INR,
     val totalCount: Int = 0
 )
 
 class PeopleViewModel(
     private val repository: IouRepository,
+    private val transactionRepository: TransactionRepository,
+    private val prefsRepository: UserPreferencesRepository,
     private val validator: ValidateInputsUseCase
 ) : ViewModel() {
 
@@ -48,8 +58,9 @@ class PeopleViewModel(
     val uiState: StateFlow<PeopleUiState> = combine(
         repository.observeIous(),
         repository.observePeople(),
+        prefsRepository.preferences,
         filter
-    ) { all, people, activeFilter ->
+    ) { all, people, prefs, activeFilter ->
         val activeTheyOwe = all
             .filter { it.iou.direction == IouDirection.THEY_OWE_ME && it.status != IouStatus.PAID }
             .sortedWith(compareBy<IouWithDetails> { it.status != IouStatus.OVERDUE }.thenBy { it.iou.dueEpochDay ?: Long.MAX_VALUE })
@@ -66,6 +77,8 @@ class PeopleViewModel(
             iOweList = activeIOwe,
             paidList = paid,
             knownPeople = people,
+            displayName = prefs.displayName,
+            currency = prefs.selectedCurrency,
             totalCount = all.size
         )
     }.stateIn(
@@ -116,25 +129,60 @@ class PeopleViewModel(
         iou: IouWithDetails,
         amountInput: String,
         note: String,
+        alsoRecordTransaction: Boolean,
         onError: (String) -> Unit,
         onSuccess: () -> Unit
     ) {
-        when (val res = validator.validatePayment(amountInput, iou.remainingPaise)) {
+        when (val res = validator.validatePayment(amountInput, iou.remainingPaise, uiState.value.currency)) {
             is ValidationResult.Invalid -> onError(res.message)
             is ValidationResult.Valid -> {
                 viewModelScope.launch {
+                    val now = System.currentTimeMillis()
                     val result = repository.recordPayment(
                         iouId = iou.iou.id,
                         amountPaise = res.value,
+                        paidAtMillis = now,
                         note = note
                     )
                     if (result.isSuccess) {
+                        if (alsoRecordTransaction) {
+                            addLinkedTransaction(iou, res.value, now)
+                        }
                         onSuccess()
                     } else {
                         onError(result.exceptionOrNull()?.message ?: "Could not record payment")
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun addLinkedTransaction(iou: IouWithDetails, amountPaise: Long, now: Long) {
+        val txType = if (iou.iou.direction == IouDirection.THEY_OWE_ME) {
+            TransactionType.INCOME
+        } else {
+            TransactionType.EXPENSE
+        }
+        val category = if (txType == TransactionType.INCOME) CategoryId.REFUND else CategoryId.OTHER
+        val label = if (txType == TransactionType.INCOME) {
+            "Repaid by ${iou.person.name}: ${iou.iou.reason}"
+        } else {
+            "Paid ${iou.person.name}: ${iou.iou.reason}"
+        }
+        transactionRepository.addTransaction(
+            Transaction(
+                type = txType,
+                amountPaise = amountPaise,
+                category = category,
+                timestampMillis = now,
+                note = label.take(120)
+            )
+        )
+    }
+
+    fun updateDisplayName(name: String) {
+        viewModelScope.launch {
+            prefsRepository.setDisplayName(name)
         }
     }
 
@@ -190,24 +238,36 @@ class PeopleViewModel(
         }
     }
 
-    fun applyQrPayment(payload: QrPayload.PaymentRequest, matched: IouWithDetails, onDone: () -> Unit) {
+    fun applyQrPayment(
+        payload: QrPayload.PaymentRequest,
+        matched: IouWithDetails,
+        alsoRecordTransaction: Boolean,
+        onDone: () -> Unit
+    ) {
         viewModelScope.launch {
-            repository.recordPayment(
+            val now = System.currentTimeMillis()
+            val result = repository.recordPayment(
                 iouId = matched.iou.id,
                 amountPaise = payload.amountPaise,
+                paidAtMillis = now,
                 note = "QR settlement",
                 nonce = payload.nonce
             )
+            if (result.isSuccess && alsoRecordTransaction) {
+                addLinkedTransaction(matched, payload.amountPaise, now)
+            }
             onDone()
         }
     }
 
     class Factory(
         private val repository: IouRepository,
+        private val transactionRepository: TransactionRepository,
+        private val prefsRepository: UserPreferencesRepository,
         private val validator: ValidateInputsUseCase
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            PeopleViewModel(repository, validator) as T
+            PeopleViewModel(repository, transactionRepository, prefsRepository, validator) as T
     }
 }

@@ -1,6 +1,8 @@
 package app.nivra.ui.dashboard
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +60,7 @@ import app.nivra.ui.theme.InterFont
 import app.nivra.ui.theme.JetBrainsMonoFont
 import app.nivra.ui.theme.Nivra
 import app.nivra.ui.theme.expressiveGroupShape
+import kotlin.math.roundToInt
 
 @Composable
 fun DashboardScreen(
@@ -67,6 +71,7 @@ fun DashboardScreen(
     onOpenPeople: () -> Unit,
     onOpenAnalytics: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenTransactionDetail: (Transaction) -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -78,6 +83,12 @@ fun DashboardScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         NivraTopBar(
             actions = {
+                TopBarIconAction(
+                    icon = if (state.hideBalances) NivraIconKind.EYE_OFF else NivraIconKind.EYE,
+                    contentDescription = if (state.hideBalances) "Show amounts" else "Hide amounts",
+                    tint = if (state.hideBalances) colors.primary else colors.textPrimary,
+                    onClick = viewModel::toggleHideBalances
+                )
                 TopBarIconAction(
                     icon = NivraIconKind.SEARCH,
                     contentDescription = "Search transactions",
@@ -101,10 +112,8 @@ fun DashboardScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(if (spec.isExpressive) 14.dp else 18.dp)
         ) {
-            // Hero Available Balance Block
             item(key = "hero") {
                 if (spec.isExpressive) {
-                    // Authentic Material 3 Expressive bold tonal container hero card with organic cookie watermark
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -165,7 +174,7 @@ fun DashboardScreen(
                                             color = colors.onPrimaryContainer.copy(alpha = 0.8f)
                                         )
                                         Text(
-                                            text = MoneyFormatter.format(summary.potentialBalancePaise, currency),
+                                            text = if (state.hideBalances) "${currency.symbol} ••••" else MoneyFormatter.format(summary.potentialBalancePaise, currency),
                                             fontFamily = InterFont,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
@@ -184,7 +193,7 @@ fun DashboardScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = state.greeting,
+                            text = if (spec.isClaudeCode) "> ${state.greeting.lowercase()}" else state.greeting,
                             fontFamily = JetBrainsMonoFont,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,
@@ -199,7 +208,7 @@ fun DashboardScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "AVAILABLE BALANCE",
+                            text = if (spec.isClaudeCode) "available_balance" else "AVAILABLE BALANCE",
                             fontFamily = JetBrainsMonoFont,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,
@@ -232,7 +241,7 @@ fun DashboardScreen(
                                         color = colors.textMuted
                                     )
                                     Text(
-                                        text = MoneyFormatter.format(summary.potentialBalancePaise, currency),
+                                        text = if (state.hideBalances) "${currency.symbol} ••••" else MoneyFormatter.format(summary.potentialBalancePaise, currency),
                                         fontFamily = InterFont,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp,
@@ -245,7 +254,90 @@ fun DashboardScreen(
                 }
             }
 
-            // THIS MONTH section
+            // Optional Monthly Budget Progress Card
+            if (state.monthlyBudgetPaise > 0L) {
+                item(key = "budget_card") {
+                    val ratio = (summary.monthExpensePaise.toDouble() / state.monthlyBudgetPaise.toDouble()).toFloat()
+                    val clamped = ratio.coerceIn(0f, 1f)
+                    val animFrac by animateFloatAsState(targetValue = clamped, animationSpec = tween(450), label = "bgt")
+                    val barColor = when {
+                        ratio > 1f -> colors.expense
+                        ratio >= 0.8f -> colors.warning
+                        else -> colors.primary
+                    }
+                    val remaining = state.monthlyBudgetPaise - summary.monthExpensePaise
+                    val dailyAllowance = (remaining / state.daysRemainingInMonth).coerceAtLeast(0L)
+
+                    NivraCard(onClick = onOpenSettings, contentPadding = 14.dp) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Monthly budget",
+                                    fontFamily = InterFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = "${(ratio * 100).roundToInt()}%",
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    color = barColor
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(colors.surfaceElevated)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(animFrac)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(barColor)
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                val spentStr = if (state.hideBalances) "${currency.symbol} ••••"
+                                else MoneyFormatter.format(summary.monthExpensePaise, currency)
+                                val capStr = if (state.hideBalances) "${currency.symbol} ••••"
+                                else MoneyFormatter.format(state.monthlyBudgetPaise, currency)
+                                Text(
+                                    text = "$spentStr of $capStr",
+                                    fontFamily = InterFont,
+                                    fontSize = 12.sp,
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = when {
+                                        state.hideBalances -> "••••/day"
+                                        remaining < 0L -> "Over by ${MoneyFormatter.format(-remaining, currency)}"
+                                        else -> "${MoneyFormatter.format(dailyAllowance, currency)}/day left"
+                                    },
+                                    fontFamily = InterFont,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp,
+                                    color = if (remaining < 0L) colors.expense else colors.textMuted
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item(key = "month_divider") {
                 SectionDivider(label = state.monthLabel)
             }
@@ -280,7 +372,6 @@ fun DashboardScreen(
                 }
             }
 
-            // PEOPLE / IOU section
             item(key = "people_divider") {
                 SectionDivider(label = "PEOPLE")
             }
@@ -391,7 +482,6 @@ fun DashboardScreen(
                 }
             }
 
-            // RECENT section
             item(key = "recent_divider") {
                 SectionDivider(label = "RECENT")
             }
@@ -416,7 +506,6 @@ fun DashboardScreen(
                 }
             } else {
                 if (spec.isExpressive) {
-                    // Tightly grouped expressive list container
                     item(key = "expressive_recent_group") {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             val count = state.recentTransactions.size

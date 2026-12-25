@@ -1,15 +1,17 @@
 package app.nivra.ui.settings
 
-import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,12 +22,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,11 +38,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
@@ -48,6 +57,7 @@ import app.nivra.core.money.MoneyFormatter
 import app.nivra.core.security.BiometricAvailability
 import app.nivra.core.security.BiometricHelper
 import app.nivra.domain.model.AppCurrency
+import app.nivra.domain.model.AppLauncherIcon
 import app.nivra.domain.model.AppLockMode
 import app.nivra.domain.model.AppTheme
 import app.nivra.ui.components.NivraCard
@@ -55,6 +65,7 @@ import app.nivra.ui.components.NivraStatusBadge
 import app.nivra.ui.components.NivraTextField
 import app.nivra.ui.components.NivraTopBar
 import app.nivra.ui.components.SectionDivider
+import app.nivra.ui.icons.ClaudeCrabMascot
 import app.nivra.ui.icons.NivraIcon
 import app.nivra.ui.icons.NivraIconKind
 import app.nivra.ui.theme.InterFont
@@ -64,23 +75,38 @@ import app.nivra.ui.theme.expressiveGroupShape
 import app.nivra.ui.theme.themeSpecFor
 import java.time.LocalDate
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    onSuppressAutoLock: () -> Unit = {}
+    onSuppressAutoLock: () -> Unit = {},
+    onRequireAuth: (onAuthorized: () -> Unit) -> Unit = { it() }
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
     val prefs by viewModel.preferences.collectAsState()
     val pendingImport by viewModel.pendingImport.collectAsState()
     val statusMessage by viewModel.statusMessage.collectAsState()
+    val selectedIcon by viewModel.selectedLauncherIcon.collectAsState()
     val spec = Nivra.spec
     val colors = spec.colors
     val isExpressive = spec.isExpressive
 
+    LaunchedEffect(Unit) {
+        viewModel.loadCurrentIcon(context)
+    }
+
     var showEditBalance by remember { mutableStateOf(false) }
     var balanceInput by remember { mutableStateOf("") }
     var balanceError by remember { mutableStateOf<String?>(null) }
+
+    var showEditBudget by remember { mutableStateOf(false) }
+    var budgetInput by remember { mutableStateOf("") }
+    var budgetError by remember { mutableStateOf<String?>(null) }
+
+    var showEditDisplayName by remember { mutableStateOf(false) }
+    var displayNameInput by remember { mutableStateOf("") }
+
     var showCurrencyPicker by remember { mutableStateOf(false) }
     var showPinSetup by remember { mutableStateOf(false) }
     var pinFirst by remember { mutableStateOf("") }
@@ -93,6 +119,12 @@ fun SettingsScreen(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) viewModel.exportBackup(uri)
+    }
+
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) viewModel.exportCsv(uri)
     }
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -171,6 +203,44 @@ fun SettingsScreen(
                 }
             }
 
+            // APP ICON & NAME (6 options)
+            item(key = "icon_hdr") {
+                Spacer(Modifier.height(4.dp))
+                SectionDivider(label = "APP ICON & NAME")
+            }
+
+            item(key = "icons") {
+                NivraCard(contentPadding = 14.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = "Choose home screen icon & label",
+                            fontFamily = InterFont,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            color = colors.textSecondary
+                        )
+                        val icons = AppLauncherIcon.entries
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            icons.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    pair.forEach { option ->
+                                        LauncherIconTile(
+                                            option = option,
+                                            selected = (selectedIcon ?: AppLauncherIcon.VAULT_PRISM) == option,
+                                            onClick = { viewModel.selectLauncherIcon(context, option) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // FINANCE
             item(key = "finance_hdr") {
                 Spacer(Modifier.height(4.dp))
@@ -180,7 +250,7 @@ fun SettingsScreen(
             item(key = "finance_group") {
                 Column(verticalArrangement = Arrangement.spacedBy(if (isExpressive) 3.dp else 10.dp)) {
                     NivraCard(
-                        shape = if (isExpressive) expressiveGroupShape(0, 2) else null,
+                        shape = if (isExpressive) expressiveGroupShape(0, 4) else null,
                         onClick = {
                             balanceInput = MoneyFormatter.toEditableAmount(prefs.openingBalancePaise)
                             balanceError = null
@@ -203,7 +273,7 @@ fun SettingsScreen(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "Tap to adjust your starting balance",
+                                    text = "Starting cash before transactions",
                                     fontFamily = InterFont,
                                     fontSize = 12.sp,
                                     color = colors.textSecondary
@@ -220,7 +290,51 @@ fun SettingsScreen(
                     }
 
                     NivraCard(
-                        shape = if (isExpressive) expressiveGroupShape(1, 2) else null,
+                        shape = if (isExpressive) expressiveGroupShape(1, 4) else null,
+                        onClick = {
+                            budgetInput = if (prefs.monthlyBudgetPaise > 0L) {
+                                MoneyFormatter.toEditableAmount(prefs.monthlyBudgetPaise)
+                            } else ""
+                            budgetError = null
+                            showEditBudget = true
+                        },
+                        contentPadding = 16.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            NivraIcon(kind = NivraIconKind.STATS, tint = colors.warning, size = 20.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Monthly spending budget",
+                                    fontFamily = InterFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Shows remaining daily allowance on Home",
+                                    fontFamily = InterFont,
+                                    fontSize = 12.sp,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            Text(
+                                text = if (prefs.monthlyBudgetPaise > 0L) {
+                                    MoneyFormatter.format(prefs.monthlyBudgetPaise, prefs.selectedCurrency)
+                                } else "Off",
+                                fontFamily = InterFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = if (prefs.monthlyBudgetPaise > 0L) colors.warning else colors.textMuted
+                            )
+                        }
+                    }
+
+                    NivraCard(
+                        shape = if (isExpressive) expressiveGroupShape(2, 4) else null,
                         onClick = { showCurrencyPicker = true },
                         contentPadding = 16.dp
                     ) {
@@ -248,23 +362,63 @@ fun SettingsScreen(
                             NivraStatusBadge(label = prefs.selectedCurrency.symbol, color = colors.secondary)
                         }
                     }
+
+                    NivraCard(
+                        shape = if (isExpressive) expressiveGroupShape(3, 4) else null,
+                        onClick = {
+                            displayNameInput = prefs.displayName
+                            showEditDisplayName = true
+                        },
+                        contentPadding = 16.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            NivraIcon(kind = NivraIconKind.PEOPLE, tint = colors.owedToMe, size = 20.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Your QR name",
+                                    fontFamily = InterFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Shown to friends when they scan your QR",
+                                    fontFamily = InterFont,
+                                    fontSize = 12.sp,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            Text(
+                                text = prefs.displayName.ifBlank { "Not set" },
+                                fontFamily = InterFont,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
                 }
             }
 
-            // BACKUP & RESTORE
+            // BACKUP & EXPORT
             item(key = "backup_hdr") {
                 Spacer(Modifier.height(4.dp))
-                SectionDivider(label = "BACKUP & RESTORE")
+                SectionDivider(label = "BACKUP & EXPORT")
             }
 
             item(key = "backup_group") {
                 Column(verticalArrangement = Arrangement.spacedBy(if (isExpressive) 3.dp else 10.dp)) {
                     NivraCard(
-                        shape = if (isExpressive) expressiveGroupShape(0, 2) else null,
+                        shape = if (isExpressive) expressiveGroupShape(0, 3) else null,
                         onClick = {
-                            onSuppressAutoLock()
-                            val date = LocalDate.now().toString()
-                            exportLauncher.launch("nivra-backup-$date.json")
+                            onRequireAuth {
+                                onSuppressAutoLock()
+                                exportLauncher.launch("nivra-backup-${LocalDate.now()}.json")
+                            }
                         },
                         contentPadding = 16.dp
                     ) {
@@ -276,14 +430,14 @@ fun SettingsScreen(
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Export backup",
+                                    text = "Export JSON backup",
                                     fontFamily = InterFont,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 15.sp,
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "Save transactions, people & IOUs as a JSON file",
+                                    text = "Full backup including IOUs & recurring rules",
                                     fontFamily = InterFont,
                                     fontSize = 12.sp,
                                     color = colors.textSecondary
@@ -294,7 +448,42 @@ fun SettingsScreen(
                     }
 
                     NivraCard(
-                        shape = if (isExpressive) expressiveGroupShape(1, 2) else null,
+                        shape = if (isExpressive) expressiveGroupShape(1, 3) else null,
+                        onClick = {
+                            onRequireAuth {
+                                onSuppressAutoLock()
+                                exportCsvLauncher.launch("nivra-transactions-${LocalDate.now()}.csv")
+                            }
+                        },
+                        contentPadding = 16.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            NivraIcon(kind = NivraIconKind.HISTORY, tint = colors.primary, size = 20.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Export CSV spreadsheet",
+                                    fontFamily = InterFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Open transactions in Excel or Google Sheets",
+                                    fontFamily = InterFont,
+                                    fontSize = 12.sp,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            NivraIcon(kind = NivraIconKind.CHEVRON_RIGHT, tint = colors.textMuted, size = 16.dp)
+                        }
+                    }
+
+                    NivraCard(
+                        shape = if (isExpressive) expressiveGroupShape(2, 3) else null,
                         onClick = {
                             onSuppressAutoLock()
                             importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
@@ -316,7 +505,7 @@ fun SettingsScreen(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "Restore data from a previous Nivra backup file",
+                                    text = "Restore data from a Nivra JSON backup",
                                     fontFamily = InterFont,
                                     fontSize = 12.sp,
                                     color = colors.textSecondary
@@ -336,42 +525,50 @@ fun SettingsScreen(
 
             item(key = "lock_modes") {
                 val modes = AppLockMode.entries
-                val totalItems = modes.size + if (prefs.appLockMode == AppLockMode.CUSTOM_PIN) 1 else 0
+                val extraRows = (if (prefs.appLockMode == AppLockMode.CUSTOM_PIN) 1 else 0) + 2
+                val totalItems = modes.size + extraRows
+                var curIdx = 0
+
                 Column(verticalArrangement = Arrangement.spacedBy(if (isExpressive) 3.dp else 10.dp)) {
-                    modes.forEachIndexed { idx, mode ->
+                    modes.forEach { mode ->
+                        val idx = curIdx++
                         val selected = prefs.appLockMode == mode
                         NivraCard(
                             shape = if (isExpressive) expressiveGroupShape(idx, totalItems) else null,
                             accentBorderColor = if (!isExpressive && selected) colors.primary else null,
                             onClick = {
-                                when (mode) {
-                                    AppLockMode.OFF -> viewModel.disableLock()
-                                    AppLockMode.DEVICE_CREDENTIAL -> {
-                                        val avail = BiometricHelper.checkDeviceCredentialAvailability(context)
-                                        if (avail != BiometricAvailability.AVAILABLE || activity == null) {
-                                            viewModel.showMessage(
-                                                "No device screen lock found. Set a PIN, pattern, or fingerprint in Android Settings first.",
-                                                isError = true
-                                            )
-                                        } else {
-                                            onSuppressAutoLock()
-                                            BiometricHelper.authenticate(
-                                                activity = activity,
-                                                title = "Enable device lock",
-                                                subtitle = "Confirm your phone's lock screen",
-                                                allowDeviceCredential = true,
-                                                onSuccess = { viewModel.enableDeviceCredentialLock() },
-                                                onError = {}
-                                            )
+                                if (prefs.appLockMode != AppLockMode.OFF && mode != prefs.appLockMode) {
+                                    onRequireAuth {
+                                        applyLockMode(
+                                            mode = mode,
+                                            context = context,
+                                            activity = activity,
+                                            viewModel = viewModel,
+                                            onSuppressAutoLock = onSuppressAutoLock,
+                                            onOpenPinSetup = {
+                                                pinFirst = ""
+                                                pinConfirm = ""
+                                                pinError = null
+                                                pinAllowBio = BiometricHelper.checkStrongBiometricAvailability(context) == BiometricAvailability.AVAILABLE
+                                                showPinSetup = true
+                                            }
+                                        )
+                                    }
+                                } else {
+                                    applyLockMode(
+                                        mode = mode,
+                                        context = context,
+                                        activity = activity,
+                                        viewModel = viewModel,
+                                        onSuppressAutoLock = onSuppressAutoLock,
+                                        onOpenPinSetup = {
+                                            pinFirst = ""
+                                            pinConfirm = ""
+                                            pinError = null
+                                            pinAllowBio = BiometricHelper.checkStrongBiometricAvailability(context) == BiometricAvailability.AVAILABLE
+                                            showPinSetup = true
                                         }
-                                    }
-                                    AppLockMode.CUSTOM_PIN -> {
-                                        pinFirst = ""
-                                        pinConfirm = ""
-                                        pinError = null
-                                        pinAllowBio = BiometricHelper.checkStrongBiometricAvailability(context) == BiometricAvailability.AVAILABLE
-                                        showPinSetup = true
-                                    }
+                                    )
                                 }
                             },
                             contentPadding = 16.dp
@@ -409,9 +606,10 @@ fun SettingsScreen(
                     }
 
                     if (prefs.appLockMode == AppLockMode.CUSTOM_PIN) {
+                        val idx = curIdx++
                         val canBio = BiometricHelper.checkStrongBiometricAvailability(context) == BiometricAvailability.AVAILABLE
                         NivraCard(
-                            shape = if (isExpressive) expressiveGroupShape(totalItems - 1, totalItems) else null,
+                            shape = if (isExpressive) expressiveGroupShape(idx, totalItems) else null,
                             contentPadding = 14.dp
                         ) {
                             Row(
@@ -442,6 +640,70 @@ fun SettingsScreen(
                             }
                         }
                     }
+
+                    val hideIdx = curIdx++
+                    NivraCard(
+                        shape = if (isExpressive) expressiveGroupShape(hideIdx, totalItems) else null,
+                        contentPadding = 14.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Hide balances",
+                                    fontFamily = InterFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Mask amounts across screens in public",
+                                    fontFamily = InterFont,
+                                    fontSize = 12.sp,
+                                    color = colors.textMuted
+                                )
+                            }
+                            Switch(
+                                checked = prefs.hideBalances,
+                                onCheckedChange = viewModel::setHideBalances
+                            )
+                        }
+                    }
+
+                    val secIdx = curIdx
+                    NivraCard(
+                        shape = if (isExpressive) expressiveGroupShape(secIdx, totalItems) else null,
+                        contentPadding = 14.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Block screenshots & Recents",
+                                    fontFamily = InterFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Hides financial data in Android app switcher",
+                                    fontFamily = InterFont,
+                                    fontSize = 12.sp,
+                                    color = colors.textMuted
+                                )
+                            }
+                            Switch(
+                                checked = prefs.flagSecureEnabled,
+                                onCheckedChange = viewModel::setFlagSecure
+                            )
+                        }
+                    }
                 }
             }
 
@@ -456,7 +718,7 @@ fun SettingsScreen(
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "All financial records live locally inside Nivra's on-device database. Camera is only used when scanning QR codes. Backups never include your PIN hash.",
+                            text = "All data stays on this device with cloud auto-backup disabled. Camera is only used when scanning QR codes. Backups never include your PIN hash.",
                             fontFamily = InterFont,
                             fontSize = 12.sp,
                             lineHeight = 18.sp,
@@ -470,7 +732,7 @@ fun SettingsScreen(
                 NivraCard(
                     accentBorderColor = if (isExpressive) null else colors.expense.copy(alpha = 0.45f),
                     containerColor = if (isExpressive) colors.expense.copy(alpha = 0.1f) else null,
-                    onClick = { confirmReset = true },
+                    onClick = { onRequireAuth { confirmReset = true } },
                     contentPadding = 16.dp
                 ) {
                     Row(
@@ -588,6 +850,89 @@ fun SettingsScreen(
         )
     }
 
+    if (showEditBudget) {
+        AlertDialog(
+            onDismissRequest = { showEditBudget = false },
+            containerColor = colors.surfaceElevated,
+            title = { Text("Monthly spending budget", color = colors.textPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    NivraTextField(
+                        value = budgetInput,
+                        onValueChange = {
+                            budgetInput = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }
+                            budgetError = null
+                        },
+                        label = "Monthly limit (0 or blank to disable)",
+                        placeholder = "15,000",
+                        prefix = prefs.selectedCurrency.symbol,
+                        error = budgetError,
+                        keyboardType = KeyboardType.Decimal
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(0L, 5000L, 15000L, 30000L).forEach { v ->
+                            TextButton(onClick = { budgetInput = if (v == 0L) "" else v.toString(); budgetError = null }) {
+                                Text(
+                                    text = if (v == 0L) "Off" else MoneyFormatter.format(v * 100L, prefs.selectedCurrency),
+                                    color = colors.primary,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.updateMonthlyBudget(
+                            input = budgetInput,
+                            onError = { budgetError = it },
+                            onSuccess = { showEditBudget = false }
+                        )
+                    }
+                ) { Text("Save", color = colors.primary) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditBudget = false }) {
+                    Text("Cancel", color = colors.textSecondary)
+                }
+            }
+        )
+    }
+
+    if (showEditDisplayName) {
+        AlertDialog(
+            onDismissRequest = { showEditDisplayName = false },
+            containerColor = colors.surfaceElevated,
+            title = { Text("Your QR name", color = colors.textPrimary) },
+            text = {
+                NivraTextField(
+                    value = displayNameInput,
+                    onValueChange = { if (it.length <= 40) displayNameInput = it },
+                    label = "Name shown to friends",
+                    placeholder = "Your name"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.setDisplayName(displayNameInput)
+                        showEditDisplayName = false
+                    }
+                ) { Text("Save", color = colors.primary) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDisplayName = false }) {
+                    Text("Cancel", color = colors.textSecondary)
+                }
+            }
+        )
+    }
+
     if (showPinSetup) {
         val canBio = BiometricHelper.checkStrongBiometricAvailability(context) == BiometricAvailability.AVAILABLE
         AlertDialog(
@@ -601,7 +946,8 @@ fun SettingsScreen(
                         onValueChange = { if (it.length <= 6) { pinFirst = it.filter(Char::isDigit); pinError = null } },
                         label = "New PIN (4–6 digits)",
                         placeholder = "••••",
-                        keyboardType = KeyboardType.NumberPassword
+                        keyboardType = KeyboardType.NumberPassword,
+                        isPassword = true
                     )
                     NivraTextField(
                         value = pinConfirm,
@@ -609,7 +955,8 @@ fun SettingsScreen(
                         label = "Confirm PIN",
                         placeholder = "••••",
                         error = pinError,
-                        keyboardType = KeyboardType.NumberPassword
+                        keyboardType = KeyboardType.NumberPassword,
+                        isPassword = true
                     )
                     if (canBio) {
                         Row(
@@ -661,6 +1008,7 @@ fun SettingsScreen(
                         "• ${payload.transactions.size} transactions\n" +
                         "• ${payload.people.size} people\n" +
                         "• ${payload.ious.size} IOUs (${payload.iouPayments.size} payments)\n" +
+                        "• ${payload.recurringRules.size} recurring rules\n" +
                         "• Opening balance: ${MoneyFormatter.format(payload.openingBalancePaise, payload.currency)}\n" +
                         (if (payload.exportedAtMillis > 0L) "• Exported: ${DateUtils.formatFullDateTime(payload.exportedAtMillis)}" else ""),
                     color = colors.textSecondary,
@@ -725,7 +1073,7 @@ fun SettingsScreen(
             title = { Text("Reset everything?", color = colors.textPrimary) },
             text = {
                 Text(
-                    "All transactions, people, IOUs, and payment records will be permanently deleted from this device.",
+                    "All transactions, people, IOUs, recurring rules, and settings will be permanently deleted from this device.",
                     color = colors.textSecondary
                 )
             },
@@ -740,6 +1088,156 @@ fun SettingsScreen(
                 }
             }
         )
+    }
+}
+
+private fun applyLockMode(
+    mode: AppLockMode,
+    context: android.content.Context,
+    activity: FragmentActivity?,
+    viewModel: SettingsViewModel,
+    onSuppressAutoLock: () -> Unit,
+    onOpenPinSetup: () -> Unit
+) {
+    when (mode) {
+        AppLockMode.OFF -> viewModel.disableLock()
+        AppLockMode.DEVICE_CREDENTIAL -> {
+            val avail = BiometricHelper.checkDeviceCredentialAvailability(context)
+            if (avail != BiometricAvailability.AVAILABLE || activity == null) {
+                viewModel.showMessage(
+                    "No device screen lock found. Set a PIN, pattern, or fingerprint in Android Settings first.",
+                    isError = true
+                )
+            } else {
+                onSuppressAutoLock()
+                BiometricHelper.authenticate(
+                    activity = activity,
+                    title = "Enable device lock",
+                    subtitle = "Confirm your phone's lock screen",
+                    allowDeviceCredential = true,
+                    onSuccess = { viewModel.enableDeviceCredentialLock() },
+                    onError = {}
+                )
+            }
+        }
+        AppLockMode.CUSTOM_PIN -> onOpenPinSetup()
+    }
+}
+
+@Composable
+private fun LauncherIconTile(
+    option: AppLauncherIcon,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = Nivra.colors
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) colors.primaryContainer.copy(alpha = 0.72f) else colors.surfaceElevated)
+            .border(BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) colors.primary else colors.border), shape)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LauncherIconSwatch(option = option, modifier = Modifier.size(38.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = option.title,
+                fontFamily = InterFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = option.launcherLabel,
+                fontFamily = JetBrainsMonoFont,
+                fontSize = 10.sp,
+                color = if (selected) colors.primary else colors.textMuted,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun LauncherIconSwatch(
+    option: AppLauncherIcon,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(11.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(
+                when (option) {
+                    AppLauncherIcon.VAULT_PRISM -> Color(0xFF08131A)
+                    AppLauncherIcon.TERMINAL_CLASSIC -> Color(0xFF070B0E)
+                    AppLauncherIcon.CLAUDE_CRAB -> Color(0xFF141413)
+                    AppLauncherIcon.EMERALD_SAFE -> Color(0xFF0B2219)
+                    AppLauncherIcon.COBALT_LEDGER -> Color(0xFF162556)
+                    AppLauncherIcon.STEALTH_CALC -> Color(0xFF18191C)
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        when (option) {
+            AppLauncherIcon.CLAUDE_CRAB -> {
+                ClaudeCrabMascot(size = 24.dp, bodyColor = Color(0xFFD97757), eyeColor = Color(0xFF141413))
+            }
+            AppLauncherIcon.VAULT_PRISM -> {
+                Canvas(Modifier.size(24.dp)) {
+                    val w = size.width; val h = size.height
+                    val p = Path().apply {
+                        moveTo(w * 0.5f, h * 0.08f); lineTo(w * 0.92f, h * 0.5f)
+                        lineTo(w * 0.5f, h * 0.92f); lineTo(w * 0.08f, h * 0.5f); close()
+                    }
+                    drawPath(p, Color(0xFF163542))
+                    drawRect(Color(0xFFC8FF00), Offset(w * 0.28f, h * 0.28f), Size(w * 0.14f, h * 0.44f))
+                    drawRect(Color(0xFF24D4FF), Offset(w * 0.58f, h * 0.28f), Size(w * 0.14f, h * 0.44f))
+                    drawRect(Color(0xFFFFB020), Offset(w * 0.44f, h * 0.12f), Size(w * 0.12f, h * 0.08f))
+                }
+            }
+            AppLauncherIcon.TERMINAL_CLASSIC -> {
+                Canvas(Modifier.size(24.dp)) {
+                    val w = size.width; val h = size.height
+                    drawRect(Color(0xFF24D4FF), Offset(0f, h * 0.35f), Size(w * 0.22f, h * 0.1f))
+                    drawRect(Color(0xFFC8FF00), Offset(w * 0.32f, h * 0.2f), Size(w * 0.16f, h * 0.6f))
+                    drawRect(Color(0xFFC8FF00), Offset(w * 0.68f, h * 0.2f), Size(w * 0.16f, h * 0.6f))
+                    drawRect(Color(0xFF24D4FF), Offset(w * 0.68f, h * 0.2f), Size(w * 0.16f, h * 0.16f))
+                }
+            }
+            AppLauncherIcon.EMERALD_SAFE -> {
+                Canvas(Modifier.size(22.dp)) {
+                    drawCircle(Color(0xFF34D399), size.minDimension * 0.38f, style = Stroke(3.5f))
+                    drawCircle(Color(0xFFA7F3D0), size.minDimension * 0.14f)
+                }
+            }
+            AppLauncherIcon.COBALT_LEDGER -> {
+                Canvas(Modifier.size(22.dp)) {
+                    val w = size.width; val h = size.height
+                    drawRect(Color(0xFFE0ECFF), Offset(w * 0.15f, h * 0.2f), Size(w * 0.7f, h * 0.14f))
+                    drawRect(Color(0xFF60A5FA), Offset(w * 0.15f, h * 0.44f), Size(w * 0.5f, h * 0.14f))
+                    drawRect(Color(0xFF93C5FD), Offset(w * 0.15f, h * 0.68f), Size(w * 0.6f, h * 0.14f))
+                }
+            }
+            AppLauncherIcon.STEALTH_CALC -> {
+                Canvas(Modifier.size(22.dp)) {
+                    val w = size.width; val h = size.height
+                    drawRect(Color(0xFFE4E6EB), Offset(w * 0.24f, h * 0.14f), Size(w * 0.09f, h * 0.28f))
+                    drawRect(Color(0xFFE4E6EB), Offset(w * 0.14f, h * 0.24f), Size(w * 0.28f, h * 0.09f))
+                    drawRect(Color(0xFF9AA0A6), Offset(w * 0.58f, h * 0.24f), Size(w * 0.28f, h * 0.09f))
+                    drawRect(Color(0xFF9AA0A6), Offset(w * 0.14f, h * 0.66f), Size(w * 0.28f, h * 0.09f))
+                    drawRect(Color(0xFFF59E0B), Offset(w * 0.58f, h * 0.60f), Size(w * 0.28f, h * 0.08f))
+                    drawRect(Color(0xFFF59E0B), Offset(w * 0.58f, h * 0.73f), Size(w * 0.28f, h * 0.08f))
+                }
+            }
+        }
     }
 }
 
@@ -759,12 +1257,7 @@ private fun ThemePreviewCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape)
-            .background(
-                when {
-                    selected && Nivra.spec.isExpressive -> colors.primaryContainer.copy(alpha = 0.72f)
-                    else -> colors.surface
-                }
-            )
+            .background(if (selected && Nivra.spec.isExpressive) colors.primaryContainer.copy(alpha = 0.72f) else colors.surface)
             .then(
                 if (!Nivra.spec.isExpressive) {
                     Modifier.border(
@@ -788,27 +1281,36 @@ private fun ThemePreviewCard(
                 .border(BorderStroke(1.dp, preview.colors.border), RoundedCornerShape(14.dp))
                 .padding(7.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .size(width = 18.dp, height = 8.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(preview.colors.primary)
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .size(width = 12.dp, height = 12.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(preview.colors.secondary)
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(width = 14.dp, height = 16.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(preview.colors.surfaceElevated)
-            )
+            if (option == AppTheme.CLAUDE_CODE) {
+                ClaudeCrabMascot(
+                    size = 24.dp,
+                    bodyColor = preview.colors.primary,
+                    eyeColor = preview.colors.background,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .size(width = 18.dp, height = 8.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(preview.colors.primary)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .size(width = 12.dp, height = 12.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(preview.colors.secondary)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(width = 14.dp, height = 16.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(preview.colors.surfaceElevated)
+                )
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {

@@ -45,8 +45,8 @@ import app.nivra.ui.people.QrShareMode
 import app.nivra.ui.people.QrShareSheet
 import app.nivra.ui.settings.SettingsScreen
 import app.nivra.ui.settings.SettingsViewModel
-import app.nivra.ui.theme.Nivra
 import app.nivra.ui.transactions.AddEditTransactionSheet
+import app.nivra.ui.transactions.RecurringRulesSheet
 import app.nivra.ui.transactions.TransactionDetailSheet
 import app.nivra.ui.transactions.TransactionsScreen
 import app.nivra.ui.transactions.TransactionsViewModel
@@ -54,7 +54,8 @@ import app.nivra.ui.transactions.TransactionsViewModel
 @Composable
 fun NivraMainShell(
     container: AppContainer,
-    onSuppressAutoLock: () -> Unit = {}
+    onSuppressAutoLock: () -> Unit = {},
+    onRequireAuth: (onAuthorized: () -> Unit) -> Unit = { it() }
 ) {
     val dashboardVm: DashboardViewModel = viewModel(
         factory = DashboardViewModel.Factory(
@@ -67,12 +68,15 @@ fun NivraMainShell(
     val transactionsVm: TransactionsViewModel = viewModel(
         factory = TransactionsViewModel.Factory(
             container.transactionRepository,
+            container.recurringRepository,
             container.validateInputs
         )
     )
     val peopleVm: PeopleViewModel = viewModel(
         factory = PeopleViewModel.Factory(
             container.iouRepository,
+            container.transactionRepository,
+            container.preferencesRepository,
             container.validateInputs
         )
     )
@@ -87,12 +91,14 @@ fun NivraMainShell(
             container.preferencesRepository,
             container.transactionRepository,
             container.iouRepository,
+            container.recurringRepository,
             container.backupManager,
             container.validateInputs
         )
     )
 
     val peopleState by peopleVm.uiState.collectAsState()
+    val recurringRules by transactionsVm.recurringRules.collectAsState()
 
     var currentRoute by remember { mutableStateOf(Routes.HOME) }
     var openSearchOnTransactions by remember { mutableStateOf(false) }
@@ -101,6 +107,7 @@ fun NivraMainShell(
     var txSheetType by remember { mutableStateOf<TransactionType?>(null) }
     var editingTx by remember { mutableStateOf<Transaction?>(null) }
     var detailTx by remember { mutableStateOf<Transaction?>(null) }
+    var showRecurringSheet by remember { mutableStateOf(false) }
     var addIouDirection by remember { mutableStateOf<IouDirection?>(null) }
     var detailIouId by remember { mutableStateOf<Long?>(null) }
     var qrShareMode by remember { mutableStateOf<QrShareMode?>(null) }
@@ -157,12 +164,14 @@ fun NivraMainShell(
                             onOpenPeople = { currentRoute = Routes.PEOPLE },
                             onOpenAnalytics = { currentRoute = Routes.ANALYTICS },
                             onOpenSearch = { openSearchOnTransactions = true; currentRoute = Routes.TRANSACTIONS },
+                            onOpenSettings = { currentRoute = Routes.SETTINGS },
                             onOpenTransactionDetail = { detailTx = it }
                         )
                         Routes.TRANSACTIONS -> TransactionsScreen(
                             viewModel = transactionsVm,
                             initialSearchOpen = openSearchOnTransactions,
                             onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
+                            onOpenRecurring = { showRecurringSheet = true },
                             onSelectTransaction = { detailTx = it }
                         )
                         Routes.PEOPLE -> PeopleScreen(
@@ -177,7 +186,8 @@ fun NivraMainShell(
                         )
                         Routes.SETTINGS -> SettingsScreen(
                             viewModel = settingsVm,
-                            onSuppressAutoLock = onSuppressAutoLock
+                            onSuppressAutoLock = onSuppressAutoLock,
+                            onRequireAuth = onRequireAuth
                         )
                     }
                 }
@@ -210,7 +220,7 @@ fun NivraMainShell(
             initialType = openTxType,
             existing = editingTx,
             onDismiss = { txSheetType = null; editingTx = null },
-            onSave = { existingId, type, amountInput, category, timestampMillis, note, onError, onSuccess ->
+            onSave = { existingId, type, amountInput, category, timestampMillis, note, recurringFreq, onError, onSuccess ->
                 transactionsVm.saveTransaction(
                     existingId = existingId,
                     type = type,
@@ -218,6 +228,7 @@ fun NivraMainShell(
                     category = category,
                     timestampMillis = timestampMillis,
                     note = note,
+                    recurringFrequency = recurringFreq,
                     onError = onError,
                     onSuccess = onSuccess
                 )
@@ -238,6 +249,15 @@ fun NivraMainShell(
             onDelete = {
                 transactionsVm.deleteTransaction(selectedTx.id) { detailTx = null }
             }
+        )
+    }
+
+    if (showRecurringSheet) {
+        RecurringRulesSheet(
+            rules = recurringRules,
+            onToggleActive = transactionsVm::toggleRecurringRule,
+            onDelete = transactionsVm::deleteRecurringRule,
+            onDismiss = { showRecurringSheet = false }
         )
     }
 
@@ -267,11 +287,12 @@ fun NivraMainShell(
         IouDetailSheet(
             item = activeDetailIou,
             onDismiss = { detailIouId = null; qrShareMode = null },
-            onRecordPayment = { amountInput, note, onError, onSuccess ->
+            onRecordPayment = { amountInput, note, alsoRecordTx, onError, onSuccess ->
                 peopleVm.recordPayment(
                     iou = activeDetailIou,
                     amountInput = amountInput,
                     note = note,
+                    alsoRecordTransaction = alsoRecordTx,
                     onError = onError,
                     onSuccess = onSuccess
                 )
@@ -291,6 +312,8 @@ fun NivraMainShell(
         QrShareSheet(
             item = activeDetailIou,
             initialMode = activeQrShare,
+            savedDisplayName = peopleState.displayName,
+            onSaveDisplayName = peopleVm::updateDisplayName,
             ensureRef = { peopleVm.ensureExternalRef(activeDetailIou.iou.id) },
             onDismiss = { qrShareMode = null }
         )
@@ -317,8 +340,8 @@ fun NivraMainShell(
             onConfirmNewIou = { payload, name ->
                 peopleVm.applyQrNewIou(payload, name) { pendingQrAction = null }
             },
-            onConfirmPayment = { payload, matched ->
-                peopleVm.applyQrPayment(payload, matched) { pendingQrAction = null }
+            onConfirmPayment = { payload, matched, alsoRecordTx ->
+                peopleVm.applyQrPayment(payload, matched, alsoRecordTx) { pendingQrAction = null }
             }
         )
     }

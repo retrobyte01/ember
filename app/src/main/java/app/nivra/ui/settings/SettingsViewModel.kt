@@ -1,17 +1,21 @@
 package app.nivra.ui.settings
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import app.nivra.core.launcher.LauncherIconManager
 import app.nivra.core.security.PinHasher
 import app.nivra.data.backup.BackupManager
 import app.nivra.data.backup.BackupPayload
 import app.nivra.data.prefs.UserPreferences
 import app.nivra.data.prefs.UserPreferencesRepository
 import app.nivra.data.repository.IouRepository
+import app.nivra.data.repository.RecurringRepository
 import app.nivra.data.repository.TransactionRepository
 import app.nivra.domain.model.AppCurrency
+import app.nivra.domain.model.AppLauncherIcon
 import app.nivra.domain.model.AppTheme
 import app.nivra.domain.usecase.ValidateInputsUseCase
 import app.nivra.domain.usecase.ValidationResult
@@ -33,6 +37,7 @@ class SettingsViewModel(
     private val prefsRepository: UserPreferencesRepository,
     private val transactionRepository: TransactionRepository,
     private val iouRepository: IouRepository,
+    private val recurringRepository: RecurringRepository,
     private val backupManager: BackupManager,
     private val validator: ValidateInputsUseCase
 ) : ViewModel() {
@@ -49,6 +54,23 @@ class SettingsViewModel(
 
     private val _statusMessage = MutableStateFlow<SettingsMessage?>(null)
     val statusMessage: StateFlow<SettingsMessage?> = _statusMessage.asStateFlow()
+
+    private val _selectedLauncherIcon = MutableStateFlow<AppLauncherIcon?>(null)
+    val selectedLauncherIcon: StateFlow<AppLauncherIcon?> = _selectedLauncherIcon.asStateFlow()
+
+    fun loadCurrentIcon(context: Context) {
+        if (_selectedLauncherIcon.value == null) {
+            _selectedLauncherIcon.value = LauncherIconManager.currentIcon(context)
+        }
+    }
+
+    fun selectLauncherIcon(context: Context, icon: AppLauncherIcon) {
+        LauncherIconManager.applyIcon(context, icon)
+        _selectedLauncherIcon.value = icon
+        _statusMessage.value = SettingsMessage(
+            "App icon set to ${icon.title} (${icon.launcherLabel}). Home screen may take a moment to refresh."
+        )
+    }
 
     fun showMessage(text: String, isError: Boolean = false) {
         _statusMessage.value = SettingsMessage(text, isError)
@@ -67,6 +89,40 @@ class SettingsViewModel(
     fun selectCurrency(currency: AppCurrency) {
         viewModelScope.launch {
             prefsRepository.setCurrency(currency)
+        }
+    }
+
+    fun setHideBalances(hide: Boolean) {
+        viewModelScope.launch {
+            prefsRepository.setHideBalances(hide)
+        }
+    }
+
+    fun setFlagSecure(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepository.setFlagSecure(enabled)
+        }
+    }
+
+    fun setDisplayName(name: String) {
+        viewModelScope.launch {
+            prefsRepository.setDisplayName(name)
+        }
+    }
+
+    fun updateMonthlyBudget(
+        input: String,
+        onError: (String) -> Unit,
+        onSuccess: () -> Unit
+    ) {
+        when (val res = validator.validateOpeningBalance(input)) {
+            is ValidationResult.Invalid -> onError(res.message)
+            is ValidationResult.Valid -> {
+                viewModelScope.launch {
+                    prefsRepository.setMonthlyBudget(res.value)
+                    onSuccess()
+                }
+            }
         }
     }
 
@@ -97,6 +153,20 @@ class SettingsViewModel(
             } else {
                 SettingsMessage(
                     res.exceptionOrNull()?.message ?: "Export failed",
+                    isError = true
+                )
+            }
+        }
+    }
+
+    fun exportCsv(uri: Uri) {
+        viewModelScope.launch {
+            val res = backupManager.exportCsvToUri(uri)
+            _statusMessage.value = if (res.isSuccess) {
+                SettingsMessage("CSV exported (${res.getOrThrow()} transactions).")
+            } else {
+                SettingsMessage(
+                    res.exceptionOrNull()?.message ?: "CSV export failed",
                     isError = true
                 )
             }
@@ -173,9 +243,10 @@ class SettingsViewModel(
 
     fun resetAllData() {
         viewModelScope.launch {
+            recurringRepository.deleteAll()
             transactionRepository.deleteAll()
             iouRepository.deleteAll()
-            prefsRepository.resetOnboarding()
+            prefsRepository.resetAll()
         }
     }
 
@@ -183,6 +254,7 @@ class SettingsViewModel(
         private val prefsRepository: UserPreferencesRepository,
         private val transactionRepository: TransactionRepository,
         private val iouRepository: IouRepository,
+        private val recurringRepository: RecurringRepository,
         private val backupManager: BackupManager,
         private val validator: ValidateInputsUseCase
     ) : ViewModelProvider.Factory {
@@ -192,6 +264,7 @@ class SettingsViewModel(
                 prefsRepository,
                 transactionRepository,
                 iouRepository,
+                recurringRepository,
                 backupManager,
                 validator
             ) as T

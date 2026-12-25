@@ -29,8 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -38,9 +41,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nivra.core.money.MoneyFormatter
 import app.nivra.domain.model.CategorySpend
+import app.nivra.domain.model.TransactionType
 import app.nivra.ui.components.AmountText
 import app.nivra.ui.components.EmptyState
 import app.nivra.ui.components.NivraCard
+import app.nivra.ui.components.NivraChip
+import app.nivra.ui.components.NivraStatusBadge
 import app.nivra.ui.components.NivraTopBar
 import app.nivra.ui.components.SectionDivider
 import app.nivra.ui.icons.NivraIcon
@@ -50,6 +56,7 @@ import app.nivra.ui.theme.InterFont
 import app.nivra.ui.theme.JetBrainsMonoFont
 import app.nivra.ui.theme.Nivra
 import app.nivra.ui.theme.expressiveGroupShape
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -60,6 +67,8 @@ fun AnalyticsScreen(
     val state by viewModel.uiState.collectAsState()
     val colors = Nivra.colors
     val data = state.analytics
+    val isExpenseView = state.activeType == TransactionType.EXPENSE
+    val breakdown = if (isExpenseView) data.spendingByCategory else data.incomeByCategory
 
     Column(modifier = Modifier.fillMaxSize()) {
         NivraTopBar(
@@ -79,7 +88,6 @@ fun AnalyticsScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 108.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Month Selector
             item(key = "month_picker") {
                 NivraCard(contentPadding = 10.dp) {
                     Row(
@@ -129,7 +137,6 @@ fun AnalyticsScreen(
                     )
                 }
             } else {
-                // Summary Strip
                 item(key = "summary") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -151,6 +158,11 @@ fun AnalyticsScreen(
                 }
 
                 item(key = "net") {
+                    val momDelta = if (state.prevMonthExpensePaise > 0L) {
+                        ((data.totalExpensePaise - state.prevMonthExpensePaise).toDouble() /
+                            state.prevMonthExpensePaise.toDouble() * 100.0).roundToInt()
+                    } else null
+
                     NivraCard(contentPadding = 16.dp) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -175,22 +187,87 @@ fun AnalyticsScreen(
                                     spacedSign = true
                                 )
                             }
-                            Text(
-                                text = "${data.transactionCount} tx",
-                                fontFamily = JetBrainsMonoFont,
-                                fontSize = 11.sp,
-                                color = colors.textSecondary
-                            )
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (momDelta != null) {
+                                    val up = momDelta > 0
+                                    val arrow = if (up) "↑" else "↓"
+                                    NivraStatusBadge(
+                                        label = "$arrow ${abs(momDelta)}% vs prev mo",
+                                        color = if (up) colors.expense else colors.income
+                                    )
+                                }
+                                Text(
+                                    text = "${data.transactionCount} tx",
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 11.sp,
+                                    color = colors.textSecondary
+                                )
+                            }
                         }
                     }
                 }
 
-                if (data.spendingByCategory.isNotEmpty()) {
+                item(key = "type_toggle") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        NivraChip(
+                            label = "Spending",
+                            selected = isExpenseView,
+                            accentColor = colors.expense,
+                            onClick = { viewModel.setActiveType(TransactionType.EXPENSE) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        NivraChip(
+                            label = "Income",
+                            selected = !isExpenseView,
+                            accentColor = colors.income,
+                            onClick = { viewModel.setActiveType(TransactionType.INCOME) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                if (state.dailyTotalsPaise.any { it > 0L }) {
+                    item(key = "daily_chart") {
+                        NivraCard(contentPadding = 16.dp) {
+                            Column {
+                                Text(
+                                    text = if (isExpenseView) "DAILY SPENDING" else "DAILY INCOME",
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 1.sp,
+                                    color = colors.textMuted
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                DailyBarChart(
+                                    dailyTotals = state.dailyTotalsPaise,
+                                    barColor = if (isExpenseView) colors.expense else colors.income,
+                                    trackColor = colors.surfaceElevated,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(84.dp)
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("1", fontFamily = JetBrainsMonoFont, fontSize = 10.sp, color = colors.textMuted)
+                                    Text("${state.dailyTotalsPaise.size / 2}", fontFamily = JetBrainsMonoFont, fontSize = 10.sp, color = colors.textMuted)
+                                    Text("${state.dailyTotalsPaise.size}", fontFamily = JetBrainsMonoFont, fontSize = 10.sp, color = colors.textMuted)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (breakdown.isNotEmpty()) {
                     item(key = "spend_divider") {
-                        SectionDivider(label = "SPENDING BY CATEGORY")
+                        SectionDivider(label = if (isExpenseView) "SPENDING BY CATEGORY" else "INCOME BY CATEGORY")
                     }
 
-                    // Tasteful minimalist ring chart
                     item(key = "donut") {
                         NivraCard(contentPadding = 20.dp) {
                             Row(
@@ -199,14 +276,14 @@ fun AnalyticsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(20.dp)
                             ) {
                                 SpendingRingChart(
-                                    items = data.spendingByCategory,
+                                    items = breakdown,
                                     modifier = Modifier.size(124.dp)
                                 )
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    data.spendingByCategory.take(4).forEach { cat ->
+                                    breakdown.take(4).forEach { cat ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -243,12 +320,12 @@ fun AnalyticsScreen(
                     }
 
                     itemsIndexed(
-                        items = data.spendingByCategory,
-                        key = { _, it -> "cat_${it.category.id}" }
+                        items = breakdown,
+                        key = { _, it -> "cat_${state.activeType.id}_${it.category.id}" }
                     ) { idx, cat ->
                         CategoryBreakdownRow(
                             item = cat,
-                            shape = if (Nivra.spec.isExpressive) expressiveGroupShape(idx, data.spendingByCategory.size) else null
+                            shape = if (Nivra.spec.isExpressive) expressiveGroupShape(idx, breakdown.size) else null
                         )
                     }
                 }
@@ -258,10 +335,47 @@ fun AnalyticsScreen(
 }
 
 @Composable
+private fun DailyBarChart(
+    dailyTotals: List<Long>,
+    barColor: Color,
+    trackColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val maxVal = dailyTotals.maxOrNull()?.coerceAtLeast(1L) ?: 1L
+    Canvas(modifier = modifier) {
+        val count = dailyTotals.size.coerceAtLeast(1)
+        val slotW = size.width / count
+        val barW = (slotW * 0.56f).coerceAtLeast(3f)
+        val gap = (slotW - barW) / 2f
+
+        for (i in 0 until count) {
+            val value = dailyTotals[i]
+            val frac = (value.toDouble() / maxVal.toDouble()).toFloat().coerceIn(0f, 1f)
+            val x = i * slotW + gap
+            drawRoundRect(
+                color = trackColor,
+                topLeft = Offset(x, size.height - 4f),
+                size = Size(barW, 4f),
+                cornerRadius = CornerRadius(4f, 4f)
+            )
+            if (value > 0L) {
+                val h = (size.height * frac).coerceAtLeast(8f)
+                drawRoundRect(
+                    color = barColor,
+                    topLeft = Offset(x, size.height - h),
+                    size = Size(barW, h),
+                    cornerRadius = CornerRadius(4f, 4f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun AnalyticsStatCard(
     label: String,
     amountPaise: Long,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
     modifier: Modifier = Modifier
 ) {
     NivraCard(modifier = modifier, contentPadding = 14.dp) {
@@ -342,9 +456,11 @@ private fun SpendingRingChart(
 @Composable
 private fun CategoryBreakdownRow(
     item: CategorySpend,
-    shape: androidx.compose.ui.graphics.Shape? = null
+    shape: Shape? = null
 ) {
     val colors = Nivra.colors
+    val currency = Nivra.currency
+    val hidden = Nivra.hideBalances
     val accent = categoryAccentColor(item.category)
     val animatedFraction by animateFloatAsState(
         targetValue = (item.percentage / 100f).coerceIn(0f, 1f),
@@ -383,7 +499,7 @@ private fun CategoryBreakdownRow(
                     )
                 }
                 Text(
-                    text = MoneyFormatter.format(item.amountPaise, Nivra.currency),
+                    text = if (hidden) "${currency.symbol} ••••" else MoneyFormatter.format(item.amountPaise, currency),
                     fontFamily = InterFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,

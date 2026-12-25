@@ -1,5 +1,6 @@
 package app.nivra.ui.transactions
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,14 +30,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nivra.core.date.DateUtils
-import app.nivra.core.money.InrFormatter
+import app.nivra.core.money.MoneyFormatter
 import app.nivra.domain.model.CategoryId
+import app.nivra.domain.model.RecurringFrequency
 import app.nivra.domain.model.Transaction
 import app.nivra.domain.model.TransactionType
 import app.nivra.ui.components.NivraChip
@@ -49,6 +50,7 @@ import app.nivra.ui.theme.InterFont
 import app.nivra.ui.theme.JetBrainsMonoFont
 import app.nivra.ui.theme.Nivra
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -64,17 +66,18 @@ fun AddEditTransactionSheet(
         category: CategoryId,
         timestampMillis: Long,
         note: String,
+        recurringFrequency: RecurringFrequency?,
         onError: (String) -> Unit,
         onSuccess: () -> Unit
     ) -> Unit
 ) {
     val colors = Nivra.colors
-    val spec = Nivra.spec
+    val currency = Nivra.currency
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var type by remember(existing, initialType) { mutableStateOf(existing?.type ?: initialType) }
     var amountInput by remember(existing) {
-        mutableStateOf(existing?.let { InrFormatter.toEditableRupees(it.amountPaise) } ?: "")
+        mutableStateOf(existing?.let { MoneyFormatter.toEditableAmount(it.amountPaise) } ?: "")
     }
     var category by remember(existing, type) {
         val allowed = CategoryId.forType(type)
@@ -87,6 +90,7 @@ fun AddEditTransactionSheet(
         mutableLongStateOf(existing?.timestampMillis ?: System.currentTimeMillis())
     }
     var note by remember(existing) { mutableStateOf(existing?.note ?: "") }
+    var recurring by remember { mutableStateOf<RecurringFrequency?>(null) }
     var amountError by remember { mutableStateOf<String?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -117,7 +121,6 @@ fun AddEditTransactionSheet(
             )
             Spacer(Modifier.height(14.dp))
 
-            // Type toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -154,7 +157,7 @@ fun AddEditTransactionSheet(
                 },
                 label = "Amount",
                 placeholder = "350",
-                prefix = Nivra.currency.symbol,
+                prefix = currency.symbol,
                 error = amountError,
                 keyboardType = KeyboardType.Decimal,
                 largeAmountStyle = true
@@ -187,19 +190,45 @@ fun AddEditTransactionSheet(
             }
 
             Spacer(Modifier.height(18.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val epochDay = DateUtils.millisToLocalDate(timestampMillis).toEpochDay()
-                NivraSecondaryButton(
-                    text = DateUtils.formatShortDate(epochDay),
-                    icon = NivraIconKind.CALENDAR,
-                    tint = colors.textPrimary,
-                    outlined = true,
-                    onClick = { showDatePicker = true },
-                    modifier = Modifier.fillMaxWidth()
+            val epochDay = DateUtils.millisToLocalDate(timestampMillis).toEpochDay()
+            NivraSecondaryButton(
+                text = DateUtils.formatShortDate(epochDay),
+                icon = NivraIconKind.CALENDAR,
+                tint = colors.textPrimary,
+                outlined = true,
+                onClick = { showDatePicker = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (existing == null) {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "REPEAT",
+                    fontFamily = JetBrainsMonoFont,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.sp,
+                    color = colors.textMuted
                 )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NivraChip(
+                        label = "One-time",
+                        selected = recurring == null,
+                        onClick = { recurring = null }
+                    )
+                    RecurringFrequency.entries.forEach { freq ->
+                        NivraChip(
+                            label = freq.label,
+                            selected = recurring == freq,
+                            accentColor = colors.secondary,
+                            onClick = { recurring = freq }
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(14.dp))
@@ -222,6 +251,7 @@ fun AddEditTransactionSheet(
                         category,
                         timestampMillis,
                         note,
+                        if (existing == null) recurring else null,
                         { err -> amountError = err },
                         onDismiss
                     )
@@ -243,7 +273,10 @@ fun AddEditTransactionSheet(
                     onClick = {
                         pickerState.selectedDateMillis?.let { utc ->
                             val picked = Instant.ofEpochMilli(utc).atZone(ZoneOffset.UTC).toLocalDate()
-                            timestampMillis = DateUtils.epochDayToMillis(picked.toEpochDay())
+                            // Preserve existing time-of-day when editing
+                            val zone = ZoneId.systemDefault()
+                            val existingTime = Instant.ofEpochMilli(timestampMillis).atZone(zone).toLocalTime()
+                            timestampMillis = picked.atTime(existingTime).atZone(zone).toInstant().toEpochMilli()
                         }
                         showDatePicker = false
                     }

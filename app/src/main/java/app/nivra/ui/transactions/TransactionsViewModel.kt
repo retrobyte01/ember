@@ -4,8 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.nivra.core.date.DateUtils
+import app.nivra.data.repository.RecurringRepository
 import app.nivra.data.repository.TransactionRepository
 import app.nivra.domain.model.CategoryId
+import app.nivra.domain.model.RecurringFrequency
+import app.nivra.domain.model.RecurringRule
 import app.nivra.domain.model.Transaction
 import app.nivra.domain.model.TransactionType
 import app.nivra.domain.usecase.ValidateInputsUseCase
@@ -48,10 +51,18 @@ private data class FilterState(
 
 class TransactionsViewModel(
     private val repository: TransactionRepository,
+    private val recurringRepository: RecurringRepository,
     val validator: ValidateInputsUseCase
 ) : ViewModel() {
 
     private val filters = MutableStateFlow(FilterState())
+
+    val recurringRules: StateFlow<List<RecurringRule>> = recurringRepository.observeAll()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
 
     val uiState: StateFlow<TransactionsUiState> = combine(
         repository.observeTransactions(),
@@ -130,6 +141,7 @@ class TransactionsViewModel(
         category: CategoryId,
         timestampMillis: Long,
         note: String,
+        recurringFrequency: RecurringFrequency? = null,
         onError: (String) -> Unit,
         onSuccess: () -> Unit
     ) {
@@ -147,12 +159,38 @@ class TransactionsViewModel(
                     )
                     if (existingId == 0L) {
                         repository.addTransaction(tx)
+                        if (recurringFrequency != null) {
+                            val startDay = DateUtils.millisToLocalDate(timestampMillis).toEpochDay()
+                            recurringRepository.addRule(
+                                RecurringRule(
+                                    type = type,
+                                    amountPaise = res.value,
+                                    category = category,
+                                    note = note.trim(),
+                                    frequency = recurringFrequency,
+                                    nextDueEpochDay = recurringFrequency.advance(startDay),
+                                    active = true
+                                )
+                            )
+                        }
                     } else {
                         repository.updateTransaction(tx)
                     }
                     onSuccess()
                 }
             }
+        }
+    }
+
+    fun toggleRecurringRule(rule: RecurringRule) {
+        viewModelScope.launch {
+            recurringRepository.setActive(rule, !rule.active)
+        }
+    }
+
+    fun deleteRecurringRule(id: Long) {
+        viewModelScope.launch {
+            recurringRepository.deleteRule(id)
         }
     }
 
@@ -165,10 +203,11 @@ class TransactionsViewModel(
 
     class Factory(
         private val repository: TransactionRepository,
+        private val recurringRepository: RecurringRepository,
         private val validator: ValidateInputsUseCase
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            TransactionsViewModel(repository, validator) as T
+            TransactionsViewModel(repository, recurringRepository, validator) as T
     }
 }

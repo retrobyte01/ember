@@ -14,17 +14,22 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 data class DashboardUiState(
     val greeting: String = DateUtils.greetingForHour(),
     val monthLabel: String = DateUtils.formatMonthUpper(DateUtils.currentYearMonth()),
     val summary: FinanceSummary = FinanceSummary(),
+    val monthlyBudgetPaise: Long = 0L,
+    val daysRemainingInMonth: Int = 1,
+    val hideBalances: Boolean = false,
     val recentTransactions: List<Transaction> = emptyList(),
     val isLoading: Boolean = true
 )
 
 class DashboardViewModel(
-    prefsRepository: UserPreferencesRepository,
+    private val prefsRepository: UserPreferencesRepository,
     transactionRepository: TransactionRepository,
     iouRepository: IouRepository,
     calculateBalance: CalculateBalanceUseCase
@@ -40,10 +45,15 @@ class DashboardViewModel(
             transactions = transactions,
             ious = ious
         )
+        val today = LocalDate.now()
+        val daysLeft = (today.lengthOfMonth() - today.dayOfMonth + 1).coerceAtLeast(1)
         DashboardUiState(
             greeting = DateUtils.greetingForHour(),
             monthLabel = DateUtils.formatMonthUpper(DateUtils.currentYearMonth()),
             summary = summary,
+            monthlyBudgetPaise = prefs.monthlyBudgetPaise,
+            daysRemainingInMonth = daysLeft,
+            hideBalances = prefs.hideBalances,
             recentTransactions = transactions.take(5),
             isLoading = false
         )
@@ -52,6 +62,13 @@ class DashboardViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = DashboardUiState()
     )
+
+    fun toggleHideBalances() {
+        val current = uiState.value.hideBalances
+        viewModelScope.launch {
+            prefsRepository.setHideBalances(!current)
+        }
+    }
 
     class Factory(
         private val prefsRepository: UserPreferencesRepository,

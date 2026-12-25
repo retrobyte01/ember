@@ -46,6 +46,7 @@ fun TransactionsScreen(
     viewModel: TransactionsViewModel,
     initialSearchOpen: Boolean = false,
     onAddTransaction: () -> Unit,
+    onOpenRecurring: () -> Unit = {},
     onSelectTransaction: (Transaction) -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -74,6 +75,11 @@ fun TransactionsScreen(
                 }
             },
             actions = {
+                TopBarIconAction(
+                    icon = NivraIconKind.REPEAT,
+                    contentDescription = "Recurring transactions",
+                    onClick = onOpenRecurring
+                )
                 TopBarIconAction(
                     icon = NivraIconKind.FILTER,
                     contentDescription = "Toggle category filter",

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -96,16 +97,18 @@ enum class QrShareMode {
 fun QrShareSheet(
     item: IouWithDetails,
     initialMode: QrShareMode,
+    savedDisplayName: String,
+    onSaveDisplayName: (String) -> Unit,
     ensureRef: suspend () -> String,
     onDismiss: () -> Unit
 ) {
     val colors = Nivra.colors
     val currency = Nivra.currency
-    val spec = Nivra.spec
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var mode by remember(initialMode) { mutableStateOf(initialMode) }
     var ref by remember(item.iou.id) { mutableStateOf(item.iou.externalRef) }
+    var myName by remember(savedDisplayName) { mutableStateOf(savedDisplayName) }
     var settleAmountInput by remember(item.iou.id, item.remainingPaise) {
         mutableStateOf(MoneyFormatter.toEditableAmount(item.remainingPaise))
     }
@@ -120,8 +123,9 @@ fun QrShareSheet(
     }
 
     val settlePaise = MoneyFormatter.parseToMinorUnits(settleAmountInput)
+    val effectiveSender = myName.trim().ifEmpty { "Nivra user" }
 
-    LaunchedEffect(ref, mode, settlePaise) {
+    LaunchedEffect(ref, mode, settlePaise, effectiveSender) {
         val currentRef = ref ?: return@LaunchedEffect
         amountError = null
         val raw = when (mode) {
@@ -133,7 +137,7 @@ fun QrShareSheet(
                     reason = item.iou.reason,
                     createdEpochDay = item.iou.createdEpochDay,
                     dueEpochDay = item.iou.dueEpochDay,
-                    senderName = item.person.name,
+                    senderName = effectiveSender,
                     note = item.iou.note
                 )
             )
@@ -153,7 +157,7 @@ fun QrShareSheet(
                         ref = currentRef,
                         amountPaise = settlePaise,
                         nonce = settleNonce,
-                        senderName = item.person.name,
+                        senderName = effectiveSender,
                         note = item.iou.reason
                     )
                 )
@@ -222,7 +226,20 @@ fun QrShareSheet(
                 }
             }
 
-            if (mode == QrShareMode.SETTLEMENT) {
+            if (mode == QrShareMode.NEW_IOU) {
+                Spacer(Modifier.height(12.dp))
+                NivraTextField(
+                    value = myName,
+                    onValueChange = {
+                        if (it.length <= 40) {
+                            myName = it
+                            onSaveDisplayName(it)
+                        }
+                    },
+                    label = "Your name (shown to scanner)",
+                    placeholder = "Your name"
+                )
+            } else {
                 Spacer(Modifier.height(12.dp))
                 NivraTextField(
                     value = settleAmountInput,
@@ -404,8 +421,11 @@ private fun CameraQrPreview(onDecoded: (String) -> Unit) {
     val delivered = remember { AtomicBoolean(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
 
+    var boundProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+
     DisposableEffect(Unit) {
         onDispose {
+            runCatching { boundProvider?.unbindAll() }
             executor.shutdown()
         }
     }
@@ -417,6 +437,7 @@ private fun CameraQrPreview(onDecoded: (String) -> Unit) {
             val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
             cameraProviderFuture.addListener({
                 val provider = cameraProviderFuture.get()
+                boundProvider = provider
                 val preview = Preview.Builder().build().also {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
@@ -496,7 +517,7 @@ fun QrConfirmSheet(
     action: PendingQrAction,
     onDismiss: () -> Unit,
     onConfirmNewIou: (QrPayload.NewIouRequest, String) -> Unit,
-    onConfirmPayment: (QrPayload.PaymentRequest, IouWithDetails) -> Unit
+    onConfirmPayment: (QrPayload.PaymentRequest, IouWithDetails, Boolean) -> Unit
 ) {
     val colors = Nivra.colors
     val currency = Nivra.currency
@@ -637,6 +658,7 @@ fun QrConfirmSheet(
                         }
                         else -> {
                             val newRemaining = matched.remainingPaise - p.amountPaise
+                            var alsoRecordTx by remember(p.nonce) { mutableStateOf(false) }
                             NivraStatusBadge(label = "SETTLEMENT QR", color = colors.income)
                             Spacer(Modifier.height(12.dp))
                             AmountText(
@@ -660,7 +682,26 @@ fun QrConfirmSheet(
                                     )
                                 }
                             }
-                            Spacer(Modifier.height(18.dp))
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = alsoRecordTx,
+                                    onCheckedChange = { alsoRecordTx = it }
+                                )
+                                Text(
+                                    text = if (matched.iou.direction == IouDirection.THEY_OWE_ME) {
+                                        "Also add to available balance as income"
+                                    } else {
+                                        "Also deduct from available balance as expense"
+                                    },
+                                    fontSize = 12.sp,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            Spacer(Modifier.height(14.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 NivraSecondaryButton(
                                     text = "Cancel",
@@ -672,7 +713,7 @@ fun QrConfirmSheet(
                                 NivraPrimaryButton(
                                     text = "DEDUCT",
                                     containerColor = colors.income,
-                                    onClick = { onConfirmPayment(p, matched) },
+                                    onClick = { onConfirmPayment(p, matched, alsoRecordTx) },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
