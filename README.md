@@ -26,6 +26,7 @@
 <p align="center">
   <a href="https://github.com/retrobyte01/ember/releases/latest"><strong>Download Latest APK</strong></a> ·
   <a href="https://retrobyte01.github.io/ember/"><strong>Interactive Website</strong></a> ·
+  <a href="CHANGELOG.md"><strong>Changelog</strong></a> ·
   <a href="#features"><strong>Features</strong></a> ·
   <a href="#security-architecture"><strong>Security</strong></a>
 </p>
@@ -100,10 +101,10 @@ Two Ember users can stay in sync with zero server or internet access:
 
 ## Installation & Building
 
-1. Download the latest `Ember-*.apk` from [GitHub Releases](https://github.com/retrobyte01/ember/releases/latest) (Android 8.0+ / API 26+).
-2. Open the APK on your Android device and allow installation from your browser/files app if prompted.
+1. Download the latest `Ember-*.apk` from [GitHub Releases](https://github.com/retrobyte01/ember/releases/latest) (Android 8.0–17 / API 26–37).
+2. Open the APK on your Android device and allow installation from your browser/files app if prompted. *(Note: `v1.6.0+` uses a dedicated release signing key — if you installed an older debug-signed build, uninstall it first after exporting a JSON backup.)*
 
-To build from source (requires JDK 17+ / 21 recommended and Android SDK API 35):
+To build from source (requires JDK 17+ / 21 recommended and Android SDK API 37):
 
 ```bash
 ./gradlew testDebugUnitTest

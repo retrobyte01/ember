@@ -1,0 +1,5 @@
+• Fixed QR scanner controls overlapping the Android system navigation bar
+• Fixed edge-to-edge system bar, display cutout, and keyboard insets across all screens and sheets
+• Added Android 17 support (compileSdk/targetSdk 37)
+• Replaced proprietary ML Kit with pure open-source ZXing QR decoding
+• Signed with dedicated release keystore (uninstall prior debug-signed builds once after backing up)
