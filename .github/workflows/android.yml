@@ -47,7 +47,24 @@ jobs:
         run: ./gradlew testDebugUnitTest --stacktrace
 
       - name: Build release APK
-        run: ./gradlew assembleRelease --stacktrace
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$RELEASE_KEYSTORE_PASSWORD" ] && [ -n "$RELEASE_KEY_ALIAS" ] && [ -n "$RELEASE_KEY_PASSWORD" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export RELEASE_STORE_FILE="$RUNNER_TEMP/release.jks"
+            export RELEASE_STORE_PASSWORD="$RELEASE_KEYSTORE_PASSWORD"
+            export RELEASE_KEY_ALIAS="$RELEASE_KEY_ALIAS"
+            export RELEASE_KEY_PASSWORD="$RELEASE_KEY_PASSWORD"
+            echo "Release signing configured from repository secrets."
+          else
+            echo "Release signing secrets not set; falling back to debug keystore."
+          fi
+          ./gradlew assembleRelease --stacktrace
+          rm -f "$RUNNER_TEMP/release.jks"
 
       - name: Prepare versioned APK
         id: apk
