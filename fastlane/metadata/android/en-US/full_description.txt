@@ -1,0 +1,12 @@
+Ember is an offline-first, SQLCipher-encrypted personal finance and IOU tracker for Android. It works without accounts, cloud servers, or internet permissions.
+
+Key features:
+• Honest Available vs. Potential Balance: Tracks actual cash separately from IOUs while showing your projected net position when IOUs are active.
+• Fast Transactions & Inline Math: Enter math expressions like 350+120 directly in the amount box, group history by day, search/filter entries, and repeat past transactions in one tap.
+• Recurring Schedules: Automate weekly, monthly, or yearly income, expenses, rent, or subscriptions with duplicate-safe catch-up.
+• Peer IOU Ledger & Partial Payments: Track "They owe me" and "I owe them" entries with due dates, partial payments, full repayment logs, and optional cash balance sync.
+• Offline QR Sync: Share IOUs and one-time nonce-protected settlement requests directly via QR code using pure open-source ZXing decoding (camera or gallery screenshot).
+• Budgets & Analytics: Monthly and 6-month cashflow charts, daily averages, category breakdown rings, and overall + per-category spending limits.
+• Offline Exports: Generate multi-page A4 PDF statements, formula-safe CSV files, and JSON backups via Android's document picker.
+• Privacy & Security: Room + SQLCipher AES-256 database backed by Android Keystore, optional PIN or biometric lock (with 30s lockout after 5 wrong tries), FLAG_SECURE screenshot blocking, one-tap balance masking, and 6 selectable launcher icons/names.
+• Themes & Currencies: Ember Terminal, Ember CLI, and Material 3 Expressive themes with INR (₹), USD ($), EUR (€), and GBP (£) formatting.

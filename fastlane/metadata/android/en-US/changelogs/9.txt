@@ -1,0 +1,5 @@
+• Rebranded to Ember with new default icon and launcher icon switcher (6 icons/names)
+• Added inline math evaluation in amount entry (e.g., 350+120)
+• Added overall + per-category monthly budgets, recurring rules, and 6-month analytics
+• Added A4 PDF statement export alongside CSV and validated JSON backups
+• Switched QR scanning to 100% open-source ZXing and added release signing support

@@ -430,12 +430,16 @@ code {
   padding: 16px;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
 }
 
 .lightbox-scroll img {
   border-radius: 12px;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: 70vh;
   height: auto;
+  object-fit: contain;
 }
 
 .lightbox-foot {

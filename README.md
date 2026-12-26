@@ -18,6 +18,9 @@
   </a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-24D4FF?labelColor=141413&style=for-the-badge" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/Encryption-SQLCipher%20AES--256-34D399?labelColor=141413&style=for-the-badge" alt="SQLCipher AES-256" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-F59E0B?labelColor=141413&style=for-the-badge" alt="MIT License" />
+  </a>
 </p>
 
 <p align="center">
@@ -40,7 +43,7 @@
 <p align="center">
   <img src="docs/images/screenshots/onboarding.jpg" width="230" alt="Welcome Onboarding" />
   <img src="docs/images/screenshots/new-iou.jpg" width="230" alt="New IOU Sheet" />
-  <img src="docs/images/screenshots/analytics.jpg" width="160" alt="Analytics &amp; 6-Month Cashflow" />
+  <img src="docs/images/screenshots/analytics.jpg" width="230" alt="Monthly Analytics" />
 </p>
 
 ---
@@ -63,11 +66,11 @@ Most finance apps blur what you actually hold with money you expect to collect. 
 - **Optional Balance Sync:** Choose per repayment whether settling an IOU should also add an income/expense entry to your available cash balance.
 - **Full Management:** Edit existing IOUs, search across people/reasons/notes, sort by **Due soon**, **Highest**, or **Recent**, and share clean text summaries via Android's share sheet.
 
-### 4. Offline Peer-to-Peer QR Sync (ML Vision)
+### 4. Offline Peer-to-Peer QR Sync
 Two Ember users can stay in sync with zero server or internet access:
 - **Share IOU QR:** Display a QR code for an IOU; scanning it on the other phone flips the direction automatically (e.g., *They owe me* becomes *I owe them*), shows a confirmation sheet, and saves under a linked reference ID.
 - **One-Time Settlement QR:** Generate a payment QR for a partial or full amount backed by a unique `nonce` so the same settlement code can never be deducted twice.
-- **Camera + Flash + Gallery Picker:** Powered by bundled on-device ML Kit Barcode Vision, supporting live camera scanning (with flashlight toggle) and direct scanning from saved gallery screenshots via Android Photo Picker.
+- **Camera + Flash + Gallery Picker:** Powered by pure open-source on-device ZXing QR decoding, supporting live camera scanning (with flashlight toggle) and direct scanning from saved gallery screenshots via Android Photo Picker.
 
 ### 5. Analytics, Category Budgets & Printable A4 PDFs
 - **Monthly & 6-Month Overview:** Inspect Income vs. Expenses, Net Change, a month-over-month spend comparison badge, **Daily Avg Spend**, **Largest Expense**, a daily bar chart, a 6-month cashflow trend chart, and category ring + progress bars.
