@@ -3,11 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember — Personal Money, Simplified.</title>
+  <title>Ember — Offline Personal Finance App for Android</title>
   <meta
     name="description"
-    content="An offline-first, SQLCipher-encrypted personal finance app for Android. Track real balance, separate IOUs, category budgets, recurring schedules, QR sync, and PDF statements."
+    content="Free open-source, offline-first personal finance app for Android. Track real balance vs. IOUs, set category budgets, automate recurring expenses, scan peer QR codes, and export PDF statements inside a SQLCipher AES-256 vault."
   />
+  <meta name="keywords" content="Ember Android app, offline expense tracker, IOU manager Android, SQLCipher finance app, personal budget APK, open source money manager" />
+  <link rel="canonical" href="https://retrobyte01.github.io/ember/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Ember — Personal Money, Simplified." />
+  <meta property="og:description" content="Offline-first, SQLCipher AES-256 encrypted personal finance for Android. Real cash balance, separate IOUs, category budgets, ML QR sync, and A4 PDF statements." />
+  <meta property="og:url" content="https://retrobyte01.github.io/ember/" />
+  <meta property="og:image" content="https://retrobyte01.github.io/ember/assets/screenshots/dashboard.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Ember — Offline Personal Finance for Android" />
+  <meta name="twitter:description" content="Track real cash separately from IOUs inside a SQLCipher AES-256 encrypted local vault. No accounts, no ads, no cloud sync." />
+  <meta name="twitter:image" content="https://retrobyte01.github.io/ember/assets/screenshots/dashboard.jpg" />
   <link rel="icon" type="image/svg+xml" href="assets/ember-icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,6 +27,23 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Ember",
+    "operatingSystem": "Android 8.0+",
+    "applicationCategory": "FinanceApplication",
+    "description": "Offline-first, SQLCipher AES-256 encrypted personal finance manager for Android with real balance tracking, separate IOU ledger, offline QR sync, category budgets, recurring rules, and A4 PDF exports.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "downloadUrl": "https://github.com/retrobyte01/ember/releases/latest",
+    "softwareVersion": "1.5.0"
+  }
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -38,10 +66,11 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#screenshots">Screenshots</a>
         <a href="#showcase">Themes</a>
         <a href="#features">Features</a>
         <a href="#security">Security</a>
-        <a href="#download">Releases</a>
+        <a href="#download">Download</a>
       </nav>
 
       <a
@@ -58,13 +87,13 @@
     <section class="hero container">
       <div class="eyebrow">
         <span class="eyebrow-dot"></span>
-        <span>Offline Android Finance · Android 8.0+</span>
+        <span>Free · Open Source · Android 8.0+</span>
       </div>
 
       <h1>Personal money, kept <em>strictly</em> on your phone.</h1>
 
       <p class="hero-sub">
-        Track real available cash separately from IOUs, set per-category monthly budgets,
+        Track real available cash separately from IOUs, set category budgets,
         scan peer QR codes offline, export A4 PDF statements, and lock everything inside a
         SQLCipher AES-256 vault.
       </p>
@@ -86,18 +115,97 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.63-5.37-12-12-12Z" />
           </svg>
-          <span>View Source</span>
+          <span>GitHub Repository</span>
         </a>
       </div>
 
       <div class="trust-strip">
         <span>SQLCipher AES-256</span>
         <span>·</span>
-        <span>Android Keystore Master Key</span>
+        <span>No Accounts or Ads</span>
         <span>·</span>
-        <span>Zero Cloud Accounts</span>
+        <span>Offline ML QR Sync</span>
         <span>·</span>
-        <span>INR ₹ · USD $ · EUR € · GBP £</span>
+        <span>₹ INR · $ USD · € EUR · £ GBP</span>
+      </div>
+    </section>
+
+    <section class="shots-section container" id="screenshots">
+      <div class="shots-header">
+        <div>
+          <div class="section-label">On-Device Screenshots</div>
+          <h2>See Ember running on Android.</h2>
+          <p class="shots-sub">Real captures — swipe horizontally on mobile or tap any screen to inspect full size.</p>
+        </div>
+        <span class="shots-hint">Tap to zoom</span>
+      </div>
+
+      <div class="shots-grid">
+        <article class="shot-card">
+          <button class="shot-thumb-btn" type="button" data-shot-src="assets/screenshots/dashboard.jpg" data-shot-title="Dashboard" data-shot-desc="Real available balance, separate Potential indicator, quick actions, monthly income vs. spent cards, cashflow savings ratio bar, and People totals.">
+            <img src="assets/screenshots/dashboard.jpg" alt="Ember Dashboard showing available balance, quick actions, cashflow ratio, and monthly income and expenses" loading="lazy" />
+            <span class="shot-badge">HOME</span>
+          </button>
+          <div class="shot-meta">
+            <h3>Dashboard &amp; Cashflow Ratio</h3>
+            <p>Instant financial clarity with quick actions, privacy eye toggle, and live savings rate.</p>
+          </div>
+        </article>
+
+        <article class="shot-card">
+          <button class="shot-thumb-btn" type="button" data-shot-src="assets/screenshots/analytics.jpg" data-shot-title="Monthly Analytics &amp; 6-Month Cashflow" data-shot-desc="Month-over-month spending delta, daily average spend, largest expense highlight, daily bars, 6-month trend, and category donut chart.">
+            <img src="assets/screenshots/analytics.jpg" alt="Ember Analytics with income vs expenses, daily chart, 6-month cashflow trend, and category breakdown donut" loading="lazy" />
+            <span class="shot-badge">STATS</span>
+          </button>
+          <div class="shot-meta">
+            <h3>Analytics, Trends &amp; Category Caps</h3>
+            <p>Daily spend chart, 6-month comparison, category ring breakdown, and A4 PDF statement export.</p>
+          </div>
+        </article>
+
+        <article class="shot-card">
+          <button class="shot-thumb-btn" type="button" data-shot-src="assets/screenshots/iou-detail.jpg" data-shot-title="IOU Ledger &amp; Partial Repayments" data-shot-desc="Track original, paid, and remaining balance without deleting history, edit IOUs, share text reminders, or generate QR settlement codes.">
+            <img src="assets/screenshots/iou-detail.jpg" alt="Ember IOU detail view with original, paid, and remaining balance plus QR actions" loading="lazy" />
+            <span class="shot-badge">PEOPLE</span>
+          </button>
+          <div class="shot-meta">
+            <h3>IOU Detail &amp; Partial Payments</h3>
+            <p>Full repayment history, overdue tracking, one-tap editing, and optional balance sync.</p>
+          </div>
+        </article>
+
+        <article class="shot-card">
+          <button class="shot-thumb-btn" type="button" data-shot-src="assets/screenshots/qr-share.jpg" data-shot-title="Offline Peer QR Sync" data-shot-desc="Share a new IOU or one-time settlement QR for another Ember phone to scan offline using bundled ML Kit vision.">
+            <img src="assets/screenshots/qr-share.jpg" alt="Ember Share IOU QR sheet showing crisp QR code for peer scanning" loading="lazy" />
+            <span class="shot-badge">QR SYNC</span>
+          </button>
+          <div class="shot-meta">
+            <h3>Offline QR Sync</h3>
+            <p>Exchange IOUs or deduct repayments person-to-person with camera flash or gallery scan.</p>
+          </div>
+        </article>
+
+        <article class="shot-card">
+          <button class="shot-thumb-btn" type="button" data-shot-src="assets/screenshots/new-iou.jpg" data-shot-title="Fast IOU Creation" data-shot-desc="Pick direction (They owe me / I owe them), amount, reason, date, due date, and optional note without modifying cash balance.">
+            <img src="assets/screenshots/new-iou.jpg" alt="Ember New IOU creation sheet with direction toggles, amount, reason, and due date" loading="lazy" />
+            <span class="shot-badge">NEW IOU</span>
+          </button>
+          <div class="shot-meta">
+            <h3>Fast IOU Creation</h3>
+            <p>Honest cash accounting: recording debts stays strictly separate from your real wallet.</p>
+          </div>
+        </article>
+
+        <article class="shot-card">
+          <button class="shot-thumb-btn" type="button" data-shot-src="assets/screenshots/onboarding.jpg" data-shot-title="Offline-First Onboarding" data-shot-desc="Clean first-launch welcome showing Ember's pixel CRT icon and zero-permissions promise.">
+            <img src="assets/screenshots/onboarding.jpg" alt="Ember welcome onboarding screen with pixel CRT icon and offline-first cards" loading="lazy" />
+            <span class="shot-badge">START</span>
+          </button>
+          <div class="shot-meta">
+            <h3>Clean First Launch</h3>
+            <p>Set your true starting balance directly without fake opening transactions.</p>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -105,10 +213,9 @@
       <div class="container showcase-grid">
         <div>
           <div class="section-label">Interactive Preview</div>
-          <h2>Three distinct design languages. One fast ledger.</h2>
+          <h2>Three distinct themes. Six launcher disguises.</h2>
           <p class="dark-copy">
-            Switch between an AMOLED lime terminal dashboard, a warm charcoal CLI workspace,
-            and Material 3 Expressive surfaces — complete with six selectable home-screen disguise icons.
+            Try switching between AMOLED lime Terminal, warm charcoal CLI, and Material 3 Expressive right inside the preview — plus currencies and privacy masking.
           </p>
 
           <div class="control-block">
@@ -131,7 +238,7 @@
           </div>
 
           <div class="control-block">
-            <div class="control-title">6 Home-Screen Icon &amp; Name Options</div>
+            <div class="control-title">Home-Screen Icon &amp; App Name Options</div>
             <div class="launcher-row">
               <div class="launcher-item default-badge">
                 <span class="launcher-swatch" style="background:#141413;">
@@ -229,7 +336,7 @@
           </div>
           <h3>Real vs. Potential Balance</h3>
           <p>
-            Money owed to you never inflates your available cash. Track actual balance cleanly alongside a separate Potential indicator and optional balance-sync checkboxes on repayments.
+            Money owed to you never inflates available cash. Track actual wallet cash cleanly alongside a separate Potential indicator and optional balance sync when debts settle.
           </p>
         </article>
 
@@ -239,7 +346,7 @@
           </div>
           <h3>Offline Peer QR Sync</h3>
           <p>
-            Share an IOU QR or one-time Settlement QR directly with another Ember phone. Native ML Kit scanning works via live camera (with flash toggle) or gallery screenshots.
+            Share an IOU QR or one-time Settlement QR with another Ember phone. On-device ML Kit scanning works via live camera (with flash toggle) or gallery screenshots.
           </p>
         </article>
 
@@ -249,7 +356,7 @@
           </div>
           <h3>Budgets, Trends &amp; A4 PDF</h3>
           <p>
-            Monitor monthly &amp; per-category spending caps, 6-month income-vs-expense bars, daily averages, and generate printable offline A4 PDF statements or formula-safe CSVs.
+            Set overall and per-category monthly spending caps, view 6-month cashflow bars, check daily spend averages, and export printable A4 PDF statements or formula-safe CSVs.
           </p>
         </article>
 
@@ -259,7 +366,7 @@
           </div>
           <h3>Recurring Rules &amp; Inline Math</h3>
           <p>
-            Automate weekly, monthly, or yearly rent, salary, and subscriptions with safe due catch-up. Evaluate quick sums like <code>350+120</code> inline before saving.
+            Automate weekly, monthly, or yearly rent, salary, and subscriptions. Evaluate inline math like <code>350+120</code> or repeat past entries today in one tap.
           </p>
         </article>
 
@@ -269,7 +376,7 @@
           </div>
           <h3>Full IOU Ledger</h3>
           <p>
-            Edit IOUs, sort by due date or remaining balance, search notes/people, track partial payments without deleting history, and share plain-text reminders anytime.
+            Edit IOUs, sort by due date or balance, filter/search notes, record partial payments while preserving full history, and share plain-text reminders.
           </p>
         </article>
 
@@ -279,7 +386,7 @@
           </div>
           <h3>Zero-Friction Privacy</h3>
           <p>
-            Tap once to mask every balance across screens (`••••`), turn on `FLAG_SECURE` to hide financial amounts in Android Recents, and switch your app icon &amp; launcher name.
+            Tap the eye button to mask balances (<code>••••</code>), toggle <code>FLAG_SECURE</code> to block screenshots and Recents previews, and pick any of 6 app icons &amp; names.
           </p>
         </article>
       </div>
@@ -302,7 +409,7 @@
               <li><span class="badge-tag">SQLCIPHER</span><span>AES-256 database encryption via Keystore AES-GCM wrapped key inside <code>noBackupFilesDir</code>.</span></li>
               <li><span class="badge-tag">PBKDF2</span><span>Custom 4–6 digit PIN hashed with PBKDF2-HMAC-SHA256 + persistent 30-second lockout after 5 failures.</span></li>
               <li><span class="badge-tag">FLAG_SECURE</span><span>Optional toggle blocks screenshots and blanks the app card in Android's Recents switcher.</span></li>
-              <li><span class="badge-tag">ALLOWBACKUP=FALSE</span><span>Disables OS cloud backup &amp; cleartext HTTP traffic in the manifest.</span></li>
+              <li><span class="badge-tag">NO BACKUP</span><span>Disables OS cloud backup (<code>allowBackup=false</code>) &amp; cleartext HTTP traffic in the manifest.</span></li>
             </ul>
           </div>
 
@@ -312,7 +419,7 @@
               <li><span class="badge-tag">NO SMS</span><span>No reading of bank alerts, OTPs, or personal messages.</span></li>
               <li><span class="badge-tag">NO CONTACTS</span><span>Add names locally or scan QR codes — your address book stays untouched.</span></li>
               <li><span class="badge-tag">NO LOCATION</span><span>Zero GPS or background telemetry.</span></li>
-              <li><span class="badge-tag">NO INTERNET</span><span>Camera is requested strictly on demand when opening the offline QR scanner; gallery scans use Android Photo Picker.</span></li>
+              <li><span class="badge-tag">ON-DEMAND CAM</span><span>Camera is requested strictly when scanning a live QR code; gallery scans use Android Photo Picker.</span></li>
             </ul>
           </div>
         </div>
@@ -322,13 +429,17 @@
     <section class="paper-section container" id="download">
       <div class="release-card">
         <div>
-          <div class="section-label">Get Ember</div>
-          <h2>Install directly from GitHub Releases.</h2>
+          <div class="section-label">Download &amp; Install</div>
+          <h2>Install Ember directly from GitHub Releases.</h2>
           <p>
-            Open-source Kotlin &amp; Jetpack Compose APK targeting Android 8.0+ (API 26–35).
-            Universal build includes SQLCipher and offline ML Kit vision models out of the box.
+            Free, open-source Kotlin &amp; Jetpack Compose APK targeting Android 8.0+ (API 26–35).
           </p>
-          <div class="hero-actions" style="justify-content:flex-start;margin-top:26px;">
+          <ol class="install-steps">
+            <li>Tap <strong>Download APK</strong> below to grab <code>Ember-v1.5.0.apk</code>.</li>
+            <li>Open the downloaded file in your Android browser or Files app.</li>
+            <li>If prompted, allow <em>Install unknown apps</em> once — Ember requires zero account sign-in.</li>
+          </ol>
+          <div class="hero-actions" style="justify-content:flex-start;margin-top:24px;">
             <a
               href="https://github.com/retrobyte01/ember/releases/download/v1.5.0/Ember-v1.5.0.apk"
               class="btn-primary btn-terracotta"
@@ -347,7 +458,7 @@
           <div class="meta-line"><span>APK Asset</span><code id="rel-name">Ember-v1.5.0.apk</code></div>
           <div class="meta-line"><span>Size (Universal)</span><code id="rel-size">47.0 MiB</code></div>
           <div class="meta-line"><span>Minimum Android</span><code>8.0 (API 26)</code></div>
-          <div class="meta-line"><span>SHA-256</span><code id="rel-sha" style="word-break:break-all;">3bdb50e8...0834487</code></div>
+          <div class="meta-line"><span>SHA-256</span><code id="rel-sha">3bdb50e8...0834487</code></div>
         </div>
       </div>
     </section>
@@ -359,10 +470,24 @@
       <div class="footer-links">
         <a href="https://github.com/retrobyte01/ember">GitHub</a>
         <a href="https://github.com/retrobyte01/ember/releases">Releases</a>
+        <a href="#screenshots">Screenshots</a>
         <a href="#security">Security</a>
       </div>
     </div>
   </footer>
+
+  <div class="lightbox" id="shot-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-panel">
+      <div class="lightbox-head">
+        <strong id="lightbox-title">Screenshot</strong>
+        <button class="lightbox-close" id="lightbox-close" type="button">Close</button>
+      </div>
+      <div class="lightbox-scroll">
+        <img id="lightbox-img" src="" alt="" />
+      </div>
+      <div class="lightbox-foot" id="lightbox-desc"></div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://retrobyte01.github.io/ember/sitemap.xml

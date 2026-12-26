@@ -100,8 +100,8 @@
       '<div class="phone-row" style="margin-top:7px;font-size:11px;color:var(--p-muted)"><span>' + fmt(930000) + " of " + fmt(1500000) + "</span><span>" + fmt(71200) + "/day left</span></div>" +
       "</div>" +
       '<div class="phone-two-col">' +
-      '<div class="phone-card"><div class="phone-mono-lbl">INCOME</div><div style="font-size:17px;font-weight:700;color:var(--p-income);margin-top:4px">' + fmt(1850000, { plus: true }) + "</div></div>" +
-      '<div class="phone-card"><div class="phone-mono-lbl">SPENT</div><div style="font-size:17px;font-weight:700;color:var(--p-expense);margin-top:4px">' + fmt(-930000) + "</div></div>" +
+      '<div class="phone-card"><div class="phone-mono-lbl">INCOME</div><div style="font-size:16px;font-weight:700;color:var(--p-income);margin-top:4px">' + fmt(1850000, { plus: true }) + "</div></div>" +
+      '<div class="phone-card"><div class="phone-mono-lbl">SPENT</div><div style="font-size:16px;font-weight:700;color:var(--p-expense);margin-top:4px">' + fmt(-930000) + "</div></div>" +
       "</div>" +
       '<div class="phone-card">' +
       '<div class="phone-row"><span style="font-weight:600;font-size:13px">Food</span><span style="font-weight:700;color:var(--p-expense);font-size:13px">' + fmt(-35000) + "</span></div>" +
@@ -141,8 +141,8 @@
   function renderPeople() {
     return (
       '<div class="phone-two-col">' +
-      '<div class="phone-card"><div class="phone-mono-lbl">THEY OWE YOU</div><div style="font-size:17px;font-weight:700;color:var(--p-secondary);margin-top:4px">' + fmt(210000) + "</div></div>" +
-      '<div class="phone-card"><div class="phone-mono-lbl">YOU OWE</div><div style="font-size:17px;font-weight:700;color:var(--p-primary);margin-top:4px">' + fmt(80000) + "</div></div>" +
+      '<div class="phone-card"><div class="phone-mono-lbl">THEY OWE YOU</div><div style="font-size:16px;font-weight:700;color:var(--p-secondary);margin-top:4px">' + fmt(210000) + "</div></div>" +
+      '<div class="phone-card"><div class="phone-mono-lbl">YOU OWE</div><div style="font-size:16px;font-weight:700;color:var(--p-primary);margin-top:4px">' + fmt(80000) + "</div></div>" +
       "</div>" +
       '<div class="phone-card">' +
       '<div class="phone-row"><span style="font-weight:700;font-size:14px">Rahul</span><span class="badge-mini" style="background:rgba(36,212,255,.15);color:var(--p-secondary)">PARTIAL</span></div>' +
@@ -168,21 +168,21 @@
     return (
       '<div class="phone-card">' +
       '<div class="phone-row"><span class="phone-mono-lbl">6-MONTH CASHFLOW</span><span class="badge-mini" style="background:var(--p-elev);color:var(--p-income)">↓ 12% SPEND</span></div>' +
-      '<div style="display:flex;align-items:flex-end;justify-content:space-between;height:86px;margin-top:14px;gap:8px">' +
+      '<div style="display:flex;align-items:flex-end;justify-content:space-between;height:86px;margin-top:14px;gap:6px">' +
       bars
         .map(function (b) {
           return (
             '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">' +
             '<div style="display:flex;align-items:flex-end;gap:3px;height:66px">' +
-            '<div style="width:7px;height:' + b.i + '%;border-radius:3px;background:var(--p-income)"></div>' +
-            '<div style="width:7px;height:' + b.e + '%;border-radius:3px;background:var(--p-expense)"></div>' +
+            '<div style="width:6px;height:' + b.i + '%;border-radius:3px;background:var(--p-income)"></div>' +
+            '<div style="width:6px;height:' + b.e + '%;border-radius:3px;background:var(--p-expense)"></div>' +
             '</div><span class="phone-mono-lbl">' + b.m + "</span></div>"
           );
         })
         .join("") +
       "</div></div>" +
       '<div class="phone-card"><div class="phone-row"><span style="font-size:13px;font-weight:600">Food</span><span style="font-weight:700;font-size:13px">' + fmt(410000) + '</span></div><div class="progress-track"><div class="progress-fill" style="width:68%"></div></div></div>' +
-      '<div class="phone-card"><div class="phone-row"><span style="font-size:13px;font-weight:600">Bills &amp; Subscriptions</span><span style="font-weight:700;font-size:13px">' + fmt(295000) + '</span></div><div class="progress-track"><div class="progress-fill" style="width:45%;background:var(--p-secondary)"></div></div></div>'
+      '<div class="phone-card"><div class="phone-row"><span style="font-size:13px;font-weight:600">Subscriptions</span><span style="font-weight:700;font-size:13px">' + fmt(295000) + '</span></div><div class="progress-track"><div class="progress-fill" style="width:45%;background:var(--p-secondary)"></div></div></div>'
     );
   }
 
@@ -226,9 +226,36 @@
     render();
   });
 
+  // Screenshot Lightbox
+  const lightbox = document.getElementById("shot-lightbox");
+  const lightboxImg = document.getElementById("lightbox-img");
+  const lightboxTitle = document.getElementById("lightbox-title");
+  const lightboxDesc = document.getElementById("lightbox-desc");
+  const lightboxClose = document.getElementById("lightbox-close");
+
+  document.querySelectorAll("[data-shot-src]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      lightboxImg.src = btn.getAttribute("data-shot-src");
+      lightboxImg.alt = btn.getAttribute("data-shot-title") || "";
+      lightboxTitle.textContent = btn.getAttribute("data-shot-title") || "Screenshot";
+      lightboxDesc.textContent = btn.getAttribute("data-shot-desc") || "";
+      lightbox.classList.add("open");
+    });
+  });
+
+  function closeLightbox() {
+    lightbox.classList.remove("open");
+  }
+  lightboxClose.addEventListener("click", closeLightbox);
+  lightbox.addEventListener("click", function (e) {
+    if (e.target === lightbox) closeLightbox();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeLightbox();
+  });
+
   render();
 
-  // Populate live latest release info safely without trusting arbitrary HTML
   fetch("https://api.github.com/repos/retrobyte01/ember/releases/latest")
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (rel) {
