@@ -44,7 +44,6 @@
 <p align="center">
   <img src="docs/images/screenshots/onboarding.jpg" width="230" alt="Welcome Onboarding" />
   <img src="docs/images/screenshots/new-iou.jpg" width="230" alt="New IOU Sheet" />
-  <img src="docs/images/screenshots/analytics.jpg" width="230" alt="Monthly Analytics" />
 </p>
 
 ---
