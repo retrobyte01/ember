@@ -4,13 +4,20 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +54,7 @@ import app.ember.ui.people.PendingQrAction
 import app.ember.ui.people.PeopleScreen
 import app.ember.ui.people.PeopleViewModel
 import app.ember.ui.people.QrConfirmSheet
-import app.ember.ui.people.QrScannerDialog
+import app.ember.ui.people.QrScannerOverlay
 import app.ember.ui.people.QrShareMode
 import app.ember.ui.people.QrShareSheet
 import app.ember.ui.settings.SettingsScreen
@@ -174,86 +181,107 @@ fun EmberMainShell(
     }
 
     EmberBackdrop {
-        Scaffold(
-            containerColor = Color.Transparent,
-            bottomBar = {
-                EmberBottomBar(
-                    items = navItems,
-                    selectedRoute = currentRoute,
-                    onSelect = {
-                        if (it != Routes.TRANSACTIONS) openSearchOnTransactions = false
-                        currentRoute = it
-                    }
-                )
-            }
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = innerPadding.calculateBottomPadding())
-            ) {
-                AnimatedContent(
-                    targetState = currentRoute,
-                    transitionSpec = {
-                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-                    },
-                    label = "tabTransition"
-                ) { route ->
-                    when (route) {
-                        Routes.HOME -> DashboardScreen(
-                            viewModel = dashboardVm,
-                            onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
-                            onAddIncome = { editingTx = null; txSheetType = TransactionType.INCOME },
-                            onAddIou = { editingIou = null; addIouDirection = IouDirection.THEY_OWE_ME },
-                            onScanQr = { showQrScanner = true },
-                            onOpenTransactions = { openSearchOnTransactions = false; currentRoute = Routes.TRANSACTIONS },
-                            onOpenRecurring = { showRecurringSheet = true },
-                            onOpenPeople = { currentRoute = Routes.PEOPLE },
-                            onOpenAnalytics = { currentRoute = Routes.ANALYTICS },
-                            onOpenSearch = { openSearchOnTransactions = true; currentRoute = Routes.TRANSACTIONS },
-                            onOpenSettings = { currentRoute = Routes.SETTINGS },
-                            onOpenTransactionDetail = { detailTx = it }
-                        )
-                        Routes.TRANSACTIONS -> TransactionsScreen(
-                            viewModel = transactionsVm,
-                            initialSearchOpen = openSearchOnTransactions,
-                            onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
-                            onOpenRecurring = { showRecurringSheet = true },
-                            onSelectTransaction = { detailTx = it }
-                        )
-                        Routes.PEOPLE -> PeopleScreen(
-                            viewModel = peopleVm,
-                            onAddIou = { dir -> editingIou = null; addIouDirection = dir },
-                            onSelectIou = { item -> detailIouId = item.iou.id },
-                            onScanQr = { showQrScanner = true }
-                        )
-                        Routes.ANALYTICS -> AnalyticsScreen(
-                            viewModel = analyticsVm,
-                            onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
-                            onExportPdf = { month ->
-                                onRequireAuth {
-                                    pendingPdfMonth = month
-                                    onSuppressAutoLock()
-                                    pdfExportLauncher.launch("ember-statement-$month.pdf")
-                                }
-                            }
-                        )
-                        Routes.SETTINGS -> SettingsScreen(
-                            viewModel = settingsVm,
-                            onSuppressAutoLock = onSuppressAutoLock,
-                            onRequireAuth = onRequireAuth
-                        )
-                    }
-                }
-
-                if (currentRoute != Routes.SETTINGS) {
-                    EmberFab(
-                        onClick = { showQuickAdd = true },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 18.dp, bottom = 16.dp)
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                containerColor = Color.Transparent,
+                bottomBar = {
+                    EmberBottomBar(
+                        items = navItems,
+                        selectedRoute = currentRoute,
+                        onSelect = {
+                            if (it != Routes.TRANSACTIONS) openSearchOnTransactions = false
+                            currentRoute = it
+                        }
                     )
                 }
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = innerPadding.calculateBottomPadding())
+                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                ) {
+                    AnimatedContent(
+                        targetState = currentRoute,
+                        transitionSpec = {
+                            fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                        },
+                        label = "tabTransition"
+                    ) { route ->
+                        when (route) {
+                            Routes.HOME -> DashboardScreen(
+                                viewModel = dashboardVm,
+                                onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
+                                onAddIncome = { editingTx = null; txSheetType = TransactionType.INCOME },
+                                onAddIou = { editingIou = null; addIouDirection = IouDirection.THEY_OWE_ME },
+                                onScanQr = { showQrScanner = true },
+                                onOpenTransactions = { openSearchOnTransactions = false; currentRoute = Routes.TRANSACTIONS },
+                                onOpenRecurring = { showRecurringSheet = true },
+                                onOpenPeople = { currentRoute = Routes.PEOPLE },
+                                onOpenAnalytics = { currentRoute = Routes.ANALYTICS },
+                                onOpenSearch = { openSearchOnTransactions = true; currentRoute = Routes.TRANSACTIONS },
+                                onOpenSettings = { currentRoute = Routes.SETTINGS },
+                                onOpenTransactionDetail = { detailTx = it }
+                            )
+                            Routes.TRANSACTIONS -> TransactionsScreen(
+                                viewModel = transactionsVm,
+                                initialSearchOpen = openSearchOnTransactions,
+                                onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
+                                onOpenRecurring = { showRecurringSheet = true },
+                                onSelectTransaction = { detailTx = it }
+                            )
+                            Routes.PEOPLE -> PeopleScreen(
+                                viewModel = peopleVm,
+                                onAddIou = { dir -> editingIou = null; addIouDirection = dir },
+                                onSelectIou = { item -> detailIouId = item.iou.id },
+                                onScanQr = { showQrScanner = true }
+                            )
+                            Routes.ANALYTICS -> AnalyticsScreen(
+                                viewModel = analyticsVm,
+                                onAddTransaction = { editingTx = null; txSheetType = TransactionType.EXPENSE },
+                                onExportPdf = { month ->
+                                    onRequireAuth {
+                                        pendingPdfMonth = month
+                                        onSuppressAutoLock()
+                                        pdfExportLauncher.launch("ember-statement-$month.pdf")
+                                    }
+                                }
+                            )
+                            Routes.SETTINGS -> SettingsScreen(
+                                viewModel = settingsVm,
+                                onSuppressAutoLock = onSuppressAutoLock,
+                                onRequireAuth = onRequireAuth
+                            )
+                        }
+                    }
+
+                    if (currentRoute != Routes.SETTINGS) {
+                        EmberFab(
+                            onClick = { showQuickAdd = true },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 18.dp, bottom = 16.dp)
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showQrScanner,
+                enter = fadeIn(tween(160)),
+                exit = fadeOut(tween(140))
+            ) {
+                QrScannerOverlay(
+                    onSuppressAutoLock = onSuppressAutoLock,
+                    onDismiss = { showQrScanner = false },
+                    onResult = { raw ->
+                        showQrScanner = false
+                        peopleVm.processScannedQr(raw) { action ->
+                            pendingQrAction = action
+                        }
+                    }
+                )
             }
         }
     }
@@ -397,19 +425,6 @@ fun EmberMainShell(
             onSaveDisplayName = peopleVm::updateDisplayName,
             ensureRef = { peopleVm.ensureExternalRef(activeDetailIou.iou.id) },
             onDismiss = { qrShareMode = null }
-        )
-    }
-
-    if (showQrScanner) {
-        QrScannerDialog(
-            onSuppressAutoLock = onSuppressAutoLock,
-            onDismiss = { showQrScanner = false },
-            onResult = { raw ->
-                showQrScanner = false
-                peopleVm.processScannedQr(raw) { action ->
-                    pendingQrAction = action
-                }
-            }
         )
     }
 

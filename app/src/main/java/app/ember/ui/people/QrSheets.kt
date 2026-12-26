@@ -1,8 +1,12 @@
 package app.ember.ui.people
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,11 +19,14 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,7 +35,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -46,18 +55,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.ember.core.date.DateUtils
 import app.ember.core.money.MoneyFormatter
@@ -183,6 +193,8 @@ fun QrShareSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .displayCutoutPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 26.dp)
                 .navigationBarsPadding()
@@ -297,15 +309,32 @@ fun QrShareSheet(
 }
 
 @Composable
-fun QrScannerDialog(
+fun QrScannerOverlay(
     onSuppressAutoLock: () -> Unit,
     onResult: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val colors = Ember.colors
+    val isLightAppearance = Ember.spec.isLightAppearance
     val scope = rememberCoroutineScope()
     val latestOnResult by rememberUpdatedState(onResult)
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
+
+    BackHandler { latestOnDismiss() }
+
+    // Keep system bar icons light over the dark camera viewport even when using Light theme
+    DisposableEffect(isLightAppearance) {
+        val window = context.findActivityWindow()
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightNavigationBars = false
+        onDispose {
+            controller?.isAppearanceLightStatusBars = isLightAppearance
+            controller?.isAppearanceLightNavigationBars = isLightAppearance
+        }
+    }
 
     var hasPermission by remember {
         mutableStateOf(
@@ -361,35 +390,48 @@ fun QrScannerDialog(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {}
+            )
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-        ) {
-            if (hasPermission) {
-                CameraQrPreview(
-                    onDecoded = onResult,
-                    onCameraReady = { cam ->
-                        boundCamera = cam
-                        hasFlash = cam.cameraInfo.hasFlashUnit()
-                    }
-                )
-                // Targeting frame
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(250.dp)
-                        .border(2.5.dp, colors.primary, RoundedCornerShape(24.dp))
-                )
+        if (hasPermission) {
+            CameraQrPreview(
+                onDecoded = onResult,
+                onCameraReady = { cam ->
+                    boundCamera = cam
+                    hasFlash = cam.cameraInfo.hasFlashUnit()
+                }
+            )
+            // Targeting frame
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(250.dp)
+                    .border(2.5.dp, colors.primary, RoundedCornerShape(24.dp))
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.35f to Color.Black.copy(alpha = 0.72f),
+                            1f to Color.Black.copy(alpha = 0.92f)
+                        )
+                    )
+                    .navigationBarsPadding()
+                    .displayCutoutPadding()
+                    .padding(horizontal = 24.dp, vertical = 22.dp)
+            ) {
                 Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -447,72 +489,83 @@ fun QrScannerDialog(
                         )
                     }
                 }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(28.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Camera permission needed",
-                        fontFamily = InterFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = Color.White
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Grant camera access to scan live QR codes, or pick a QR screenshot from gallery.",
-                        fontSize = 14.sp,
-                        color = Color.White.copy(alpha = 0.75f),
-                        textAlign = TextAlign.Center
-                    )
-                    if (galleryError != null) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(text = galleryError!!, color = colors.expense, fontSize = 13.sp)
-                    }
-                    Spacer(Modifier.height(22.dp))
-                    EmberPrimaryButton(
-                        text = "ALLOW CAMERA",
-                        onClick = {
-                            onSuppressAutoLock()
-                            permissionLauncher.launch(Manifest.permission.CAMERA)
-                        }
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    EmberSecondaryButton(
-                        text = "Pick QR image from Gallery",
-                        icon = EmberIconKind.QR,
-                        tint = colors.primary,
-                        outlined = true,
-                        onClick = {
-                            onSuppressAutoLock()
-                            galleryLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
             }
-
-            Box(
+        } else {
+            Column(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .fillMaxSize()
                     .statusBarsPadding()
-                    .padding(14.dp)
+                    .navigationBarsPadding()
+                    .displayCutoutPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 28.dp, vertical = 64.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                TopBarIconAction(
-                    icon = EmberIconKind.CLOSE,
-                    contentDescription = "Close scanner",
-                    tint = Color.White,
-                    onClick = onDismiss
+                Text(
+                    text = "Camera permission needed",
+                    fontFamily = InterFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    color = Color.White
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Grant camera access to scan live QR codes, or pick a QR screenshot from gallery.",
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.75f),
+                    textAlign = TextAlign.Center
+                )
+                if (galleryError != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(text = galleryError!!, color = colors.expense, fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(22.dp))
+                EmberPrimaryButton(
+                    text = "ALLOW CAMERA",
+                    onClick = {
+                        onSuppressAutoLock()
+                        permissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+                EmberSecondaryButton(
+                    text = "Pick QR image from Gallery",
+                    icon = EmberIconKind.QR,
+                    tint = colors.primary,
+                    outlined = true,
+                    onClick = {
+                        onSuppressAutoLock()
+                        galleryLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .displayCutoutPadding()
+                .padding(14.dp)
+        ) {
+            TopBarIconAction(
+                icon = EmberIconKind.CLOSE,
+                contentDescription = "Close scanner",
+                tint = Color.White,
+                onClick = onDismiss
+            )
+        }
     }
+}
+
+private tailrec fun Context.findActivityWindow(): android.view.Window? = when (this) {
+    is Activity -> window
+    is ContextWrapper -> baseContext.findActivityWindow()
+    else -> null
 }
 
 @Composable
@@ -615,6 +668,8 @@ fun QrConfirmSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .displayCutoutPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 26.dp)
                 .navigationBarsPadding()

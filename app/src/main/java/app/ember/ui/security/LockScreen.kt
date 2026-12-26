@@ -9,19 +9,25 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -130,17 +136,22 @@ fun LockScreen(
     }
 
     EmberBackdrop {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(Modifier.weight(0.7f))
-
-            EmberLogoMark(size = 54.dp)
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val minScreenHeight = maxHeight
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = minScreenHeight)
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .displayCutoutPadding()
+                    .imePadding()
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                EmberLogoMark(size = 54.dp)
             Spacer(Modifier.height(18.dp))
             Text(
                 text = title,
@@ -162,9 +173,9 @@ fun LockScreen(
                 textAlign = TextAlign.Center
             )
 
-            if (mode == AppLockMode.DEVICE_CREDENTIAL) {
-                Spacer(Modifier.weight(1f))
-                Box(
+                if (mode == AppLockMode.DEVICE_CREDENTIAL) {
+                    Spacer(Modifier.height(32.dp))
+                    Box(
                     modifier = Modifier
                         .size(84.dp)
                         .clip(RoundedCornerShape(24.dp))
@@ -184,14 +195,13 @@ fun LockScreen(
                     icon = EmberIconKind.SHIELD,
                     onClick = onRequestBiometric
                 )
-                if (onCancel != null) {
-                    Spacer(Modifier.height(10.dp))
-                    TextButton(onClick = onCancel) {
-                        Text("Cancel", color = colors.textSecondary, fontFamily = InterFont)
+                    if (onCancel != null) {
+                        Spacer(Modifier.height(10.dp))
+                        TextButton(onClick = onCancel) {
+                            Text("Cancel", color = colors.textSecondary, fontFamily = InterFont)
+                        }
                     }
-                }
-                Spacer(Modifier.weight(0.6f))
-            } else {
+                } else {
                 Spacer(Modifier.height(28.dp))
 
                 Row(
@@ -225,7 +235,7 @@ fun LockScreen(
                     color = if (errorMsg != null || remainingLockoutSec > 0) colors.expense else colors.textMuted
                 )
 
-                Spacer(Modifier.weight(0.6f))
+                Spacer(Modifier.height(24.dp))
 
                 val rows = listOf(
                     listOf("1", "2", "3"),
@@ -315,6 +325,7 @@ fun LockScreen(
                     }
                 }
             }
+        }
         }
     }
 }

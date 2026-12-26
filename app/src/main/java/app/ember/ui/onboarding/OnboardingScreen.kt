@@ -7,14 +7,17 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -86,17 +89,21 @@ private fun WelcomeStep(onGetStarted: () -> Unit) {
     val colors = Ember.colors
     val usePixel = Ember.spec.usePixelBrandFont
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.weight(1f))
-
-        EmberLogoMark(size = 76.dp)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val minScreenHeight = maxHeight
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = minScreenHeight)
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .displayCutoutPadding()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            EmberLogoMark(size = 76.dp)
         Spacer(Modifier.height(22.dp))
 
         Text(
@@ -172,20 +179,21 @@ private fun WelcomeStep(onGetStarted: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.weight(1.2f))
+            Spacer(Modifier.height(36.dp))
 
-        EmberPrimaryButton(
-            text = "GET STARTED",
-            onClick = onGetStarted
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = "No account. No permissions. Everything stays on your phone.",
-            fontFamily = JetBrainsMonoFont,
-            fontSize = 10.sp,
-            textAlign = TextAlign.Center,
-            color = colors.textMuted
-        )
+            EmberPrimaryButton(
+                text = "GET STARTED",
+                onClick = onGetStarted
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "No account. No permissions. Everything stays on your phone.",
+                fontFamily = JetBrainsMonoFont,
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+                color = colors.textMuted
+            )
+        }
     }
 }
 
@@ -209,6 +217,7 @@ private fun StartingBalanceStep(
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
+            .displayCutoutPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 24.dp)
