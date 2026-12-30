@@ -1,1 +1,1 @@
-Encrypted offline money, budgets, IOUs, QR sync & PDF statements
+Your friendly offline money tracker, budgets, IOUs & PDF reports

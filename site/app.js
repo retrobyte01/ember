@@ -275,7 +275,7 @@
           document.getElementById("nav-download-btn").href = asset.browser_download_url;
           document.getElementById("footer-download-btn").href = asset.browser_download_url;
         }
-        document.getElementById("hero-download-label").textContent = "Download Ember " + rel.tag_name + " APK";
+        document.getElementById("hero-download-label").textContent = "Download Ember " + rel.tag_name;
       }
     })
     .catch(function () {});

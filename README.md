@@ -5,109 +5,123 @@
 <h1 align="center">Ember</h1>
 
 <p align="center">
-  <strong>Personal Money, Simplified.</strong><br/>
-  An offline-first, SQLCipher-encrypted personal finance app for Android built with Kotlin, Jetpack Compose, Room, and DataStore.
+  <strong>Your friendly money notebook.</strong><br/>
+  Track what you spend, what you earn, and who owes you money — right on your phone, with no internet needed.
 </p>
 
 <p align="center">
   <a href="https://github.com/retrobyte01/ember/releases/latest">
-    <img src="https://img.shields.io/github/v/release/retrobyte01/ember?label=Download%20APK&color=D97757&labelColor=141413&style=for-the-badge" alt="Download Latest APK" />
+    <img src="https://img.shields.io/github/v/release/retrobyte01/ember?label=Download%20Free&color=D97757&labelColor=141413&style=for-the-badge" alt="Download Free App" />
   </a>
   <a href="https://retrobyte01.github.io/ember/">
-    <img src="https://img.shields.io/badge/Website-Live%20Preview-C8FF00?labelColor=141413&style=for-the-badge" alt="Ember Website" />
+    <img src="https://img.shields.io/badge/Website-Take%20a%20Peek-C8FF00?labelColor=141413&style=for-the-badge" alt="Ember Website" />
   </a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-24D4FF?labelColor=141413&style=for-the-badge" alt="Android 8.0+" />
-  <img src="https://img.shields.io/badge/Encryption-SQLCipher%20AES--256-34D399?labelColor=141413&style=for-the-badge" alt="SQLCipher AES-256" />
+  <img src="https://img.shields.io/badge/Works-100%25%20Offline-34D399?labelColor=141413&style=for-the-badge" alt="Works 100% Offline" />
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-F59E0B?labelColor=141413&style=for-the-badge" alt="MIT License" />
+    <img src="https://img.shields.io/badge/Free-Open%20Source-F59E0B?labelColor=141413&style=for-the-badge" alt="MIT License" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/retrobyte01/ember/releases/latest"><strong>Download Latest APK</strong></a> ·
-  <a href="https://retrobyte01.github.io/ember/"><strong>Interactive Website</strong></a> ·
-  <a href="CHANGELOG.md"><strong>Changelog</strong></a> ·
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#security-architecture"><strong>Security</strong></a>
+  <a href="https://github.com/retrobyte01/ember/releases/latest"><strong>Get the App</strong></a> ·
+  <a href="https://retrobyte01.github.io/ember/"><strong>Website</strong></a> ·
+  <a href="#what-ember-can-do"><strong>What It Does</strong></a> ·
+  <a href="#your-stuff-stays-yours"><strong>Privacy</strong></a> ·
+  <a href="#how-to-get-it"><strong>Install</strong></a>
 </p>
 
 ---
 
-## Screenshots
+## Take a Look
 
 <p align="center">
-  <img src="docs/images/screenshots/dashboard.jpg" width="230" alt="Ember Dashboard" />
-  <img src="docs/images/screenshots/iou-detail.jpg" width="230" alt="IOU Partial Payments" />
-  <img src="docs/images/screenshots/qr-share.jpg" width="230" alt="Offline IOU QR Sync" />
+  <img src="docs/images/screenshots/dashboard.jpg" width="230" alt="Ember Home Screen" />
+  <img src="docs/images/screenshots/iou-detail.jpg" width="230" alt="Tracking Who Owes You" />
+  <img src="docs/images/screenshots/qr-share.jpg" width="230" alt="Share With a Quick Scan" />
 </p>
 
 <p align="center">
-  <img src="docs/images/screenshots/onboarding.jpg" width="230" alt="Welcome Onboarding" />
-  <img src="docs/images/screenshots/new-iou.jpg" width="230" alt="New IOU Sheet" />
+  <img src="docs/images/screenshots/onboarding.jpg" width="230" alt="Welcome Screen" />
+  <img src="docs/images/screenshots/new-iou.jpg" width="230" alt="Adding a Friendly IOU" />
 </p>
 
 ---
 
-<a id="features"></a>
-## Key Features
+<a id="what-ember-can-do"></a>
+## What Ember Can Do
 
-### 1. Honest Available Balance vs. Potential Balance
-Most finance apps blur what you actually hold with money you expect to collect. Ember keeps your **Available Balance** strictly anchored to your opening balance plus actual recorded income minus expenses. When active IOUs exist, a separate **Potential** pill previews your net position (`Available + Owed to you − You owe`) without ever distorting real cash. Your opening balance is modeled directly on first launch rather than creating a fake income entry.
+### Know how much money you *really* have
+Ever let a friend borrow money and forget whether it's still in your wallet? Ember never gets tricked. It shows the money you can actually spend right now — and puts money friends owe you (or you owe them) in a separate little bubble so you always know the truth.
 
-### 2. Fast Transactions, Inline Math & Recurring Rules
-- **One-Tap Quick Add:** Open `+ Income`, `− Expense`, `They owe me`, or `I owe them` straight from the floating action button or the Home quick-action strip.
-- **Inline Expression Evaluator:** Type quick calculations like `350+120` or `1000-249.50`, or use `+50`/`+100`/`+500` chips right in the amount field — Ember shows the live `=` total and saves deterministic integer minor units (zero floating-point drift).
-- **Recurring Schedule Manager:** Automate weekly, monthly, or yearly transactions (rent, salary, subscriptions, pocket money). Due cycles catch up atomically on app resume without duplicates, and upcoming items within 7 days appear on Home.
-- **Timeline & Quick Repeat:** Group transactions by day (`TODAY`, `YESTERDAY`), search notes/amounts, filter by category/type, sort oldest/newest, or tap **Log Again Today** on any past entry to repeat it in one tap.
+### Add spending in two seconds
+- Tap **+ Income** when you get paid, or **− Expense** when you buy snacks.
+- Type simple math right inside the box, like `350 + 120`, and Ember adds it up for you.
+- Bought the same coffee again? Tap **Log Again Today** and you're done.
+- Have bills, rent, or pocket money that happen every week or month? Tell Ember once, and it remembers for you.
 
-### 3. Complete Peer IOU Ledger & Partial Repayments
-- **Clear Tracking:** Record **They owe you** or **I owe them** entries with person autocomplete, reason, date, optional due date, and notes.
-- **Partial Payments with Full History:** Record multiple repayments over time (with `Half` / `Full` quick chips) without deleting the original record. Statuses update automatically to `Pending`, `Partially Paid`, `Paid`, or `Overdue`.
-- **Optional Balance Sync:** Choose per repayment whether settling an IOU should also add an income/expense entry to your available cash balance.
-- **Full Management:** Edit existing IOUs, search across people/reasons/notes, sort by **Due soon**, **Highest**, or **Recent**, and share clean text summaries via Android's share sheet.
+### Keep track of "I owe you" with friends
+- Write down who borrowed what, why, and when they'll pay you back.
+- If they pay you back a little at a time, Ember keeps track of every piece until it's all paid off.
+- Want to share the note with a friend? Just show a **QR code** on your screen. They scan it with their phone, and both phones match — no internet needed!
+- Send a clean payment code when someone pays you back, and Ember makes sure it only gets counted once.
+- You can even scan a screenshot from your photo gallery.
 
-### 4. Offline Peer-to-Peer QR Sync
-Two Ember users can stay in sync with zero server or internet access:
-- **Share IOU QR:** Display a QR code for an IOU; scanning it on the other phone flips the direction automatically (e.g., *They owe me* becomes *I owe them*), shows a confirmation sheet, and saves under a linked reference ID.
-- **One-Time Settlement QR:** Generate a payment QR for a partial or full amount backed by a unique `nonce` so the same settlement code can never be deducted twice.
-- **Camera + Flash + Gallery Picker:** Powered by pure open-source on-device ZXing QR decoding, supporting live camera scanning (with flashlight toggle) and direct scanning from saved gallery screenshots via Android Photo Picker.
-
-### 5. Analytics, Category Budgets & Printable A4 PDFs
-- **Monthly & 6-Month Overview:** Inspect Income vs. Expenses, Net Change, a month-over-month spend comparison badge, **Daily Avg Spend**, **Largest Expense**, a daily bar chart, a 6-month cashflow trend chart, and category ring + progress bars.
-- **Overall & Per-Category Budgets:** Set an overall monthly budget (with remaining daily allowance shown on Home) as well as individual spending caps for categories like Food, Shopping, Transport, or Bills, with `80%` / `OVER` warnings.
-- **Offline Exports:** Generate multi-page **A4 PDF monthly statements** (summary KPIs, category bars, active IOUs, itemized ledger), export **formula-safe CSV spreadsheets**, or export/restore validated **JSON backups** via Android's Storage Access Framework.
+### See where your money goes
+- Simple, colorful charts show how much came in, how much went out, and what you spend the most on.
+- Set a monthly spending limit (and smaller limits for things like Food or Shopping). Ember gives you a gentle heads-up before you go over.
+- Need a copy on paper? Make a neat **PDF report** in one tap, or save a spreadsheet or backup file anytime.
 
 ---
 
-<a id="security-architecture"></a>
-## Security & Privacy Architecture
+<a id="your-stuff-stays-yours"></a>
+## Your Stuff Stays Yours
 
-- **SQLCipher AES-256 Encrypted Database:** Every transaction, IOU, payment, budget, and recurring rule is stored in an encrypted SQLite vault with a random 256-bit passphrase wrapped under an Android Keystore `AES/GCM` key inside `noBackupFilesDir`.
-- **Flexible App Lock & Bruteforce Protection:** Choose **Off**, **Same as device lock screen** (biometrics/PIN/pattern), or a **Separate Ember PIN** (4–6 digits, PBKDF2-HMAC-SHA256 with salted verification and a persistent 30-second lockout after 5 wrong attempts). Exports, lock changes, and resets require re-authentication when lock is enabled.
-- **Screen Privacy & Zero Tracking:** Toggle `FLAG_SECURE` to block screenshots and hide previews in Android Recents, mask balances across every screen (`••••`) with one tap, and choose from **6 home-screen app icons & names** (`Ember`, `Vault Prism`, `Terminal Classic`, `Vault`, `Ledger`, `Calc`).
-- **Minimal Permissions:** `allowBackup="false"`, `usesCleartextTraffic="false"`, zero accounts, zero analytics SDKs, and no SMS, Contacts, or Location permissions. Camera permission is only requested on demand when opening the live QR scanner.
+Think of Ember like a secret diary with a padlock on your desk:
 
----
-
-## Themes & Currencies
-
-- **Ember Terminal** *(default)* — AMOLED obsidian surfaces, neon lime & cyan accents, hairline borders, and pixel utility icons.
-- **Ember CLI** — Warm charcoal surfaces with terracotta orange accents and the retro pixel CRT mascot.
-- **Material 3 Expressive** — Dynamic wallpaper color palettes on Android 12+ (with light/dark fallbacks), organic shapes, and grouped lists.
-- **Display Currencies:** `INR (₹)` with Indian numbering grouping (`₹1,25,000`), `USD ($)`, `EUR (€)`, and `GBP (£)`.
+- **No sign-up, no account, no internet.** Everything lives safely inside your phone and never leaves it.
+- **No ads, no sneaking around.** Ember doesn't read your texts, your contacts, or where you go. It only asks for your camera when *you* want to scan a QR code.
+- **Lock it up.** Put a secret PIN, your fingerprint, or your phone's lock screen in front of Ember so nobody else can peek.
+- **Hide your numbers in public.** Tap one little eye icon to turn your balance into `••••` whenever someone sits next to you.
+- **Block screenshots if you want.** Keep your money screens out of your phone's recent-apps preview.
+- **Play dress-up with your app icon.** Pick from 6 different home-screen icons and names (`Ember`, `Vault Prism`, `Terminal Classic`, `Vault`, `Ledger`, or `Calc`) to keep things low-key.
 
 ---
 
-## Installation & Building
+## Pick Your Look & Money
 
-1. Download the latest `Ember-*.apk` from [GitHub Releases](https://github.com/retrobyte01/ember/releases/latest) (Android 8.0–17 / API 26–37).
-2. Open the APK on your Android device and allow installation from your browser/files app if prompted. *(Note: `v1.6.0+` uses a dedicated release signing key — if you installed an older debug-signed build, uninstall it first after exporting a JSON backup.)*
+Choose the style that feels most like you:
+- **Ember Terminal** *(default)* — Sleek dark screen with bright green and blue pops.
+- **Ember CLI** — Cozy dark look with warm orange accents and the cute Ember pixel robot.
+- **Material 3 Expressive** — Soft, playful colors that match your phone's wallpaper.
 
-To build from source (requires JDK 17+ / 21 recommended and Android SDK API 37):
+Supports **₹ INR**, **$ USD**, **€ EUR**, and **£ GBP**.
+
+---
+
+<a id="how-to-get-it"></a>
+## How to Get It
+
+1. Tap **[Download Latest Version](https://github.com/retrobyte01/ember/releases/latest)** on your Android phone (works on Android 8 and newer).
+2. Open the downloaded file and tap **Install**. *(If your phone asks if it's okay to install from your browser, say yes.)*
+3. *(Upgrading from a very old test version? Save a backup inside Settings first, uninstall the old app, then install the new one.)*
+
+---
+
+<details>
+<summary><strong>For developers (building the app yourself)</strong></summary>
+
+<br/>
+
+Requires JDK 17+ (21 recommended) and Android SDK API 37:
 
 ```bash
 ./gradlew testDebugUnitTest
 ./gradlew assembleRelease
 ```
 
-The release APK is generated at `app/build/outputs/apk/release/app-release.apk`.
+The release APK is saved at `app/build/outputs/apk/release/app-release.apk`.
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Ember is released under the [MIT License](LICENSE).
+
+</details>
